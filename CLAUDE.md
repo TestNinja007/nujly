@@ -61,17 +61,20 @@ which is when a name becomes hard to change.
 every November, so auto-renew must stay on. A .ca domain needs a Canadian
 presence. **nujly.com stays registered** until November 2027.
 
-**Moving the site to nudgely.ca is done in the dashboards, in this order:**
+**The site has been served on nudgely.ca since 2 December 2026,** and on
+`www.nudgely.ca`, which Render redirects to it. They are custom domains on the
+Render service, and in Cloudflare both are CNAME records pointing at
+`alarm-configurator.onrender.com`, **DNS only**, for the same reason as
+nujly.com's: Render issues the certificate itself. Render's free plan includes
+two custom domains and charges US$0.25 a month for each one beyond, so the
+four, nujly.com's and nudgely.ca's, cost something until nujly.com comes off.
 
-1. Render: add `nudgely.ca` under the service's **Custom Domains**; Render
-   adds `www` itself. Cloudflare: two CNAME records, `@` and `www`, pointing
-   at `alarm-configurator.onrender.com`, **DNS only**. Then **Verify** in
-   Render. Its free plan includes two custom domains and charges US$0.25 a
-   month for each one beyond.
-2. Deploy the rename, and set `MAIL_FROM` to `nudgely <no-reply@nujly.com>`.
+**The rest of the move is done in the dashboards, in this order:**
+
+1. Deploy the rename, and set `MAIL_FROM` to `nudgely <no-reply@nujly.com>`.
    The address stays on nujly.com until Brevo has authenticated nudgely.ca.
-3. Rebuild the mobile app, which calls `https://nudgely.ca/api/v1`.
-4. Only then send nujly.com to nudgely.ca: a Cloudflare redirect rule with
+2. Rebuild the mobile app, which calls `https://nudgely.ca/api/v1`.
+3. Only then send nujly.com to nudgely.ca: a Cloudflare redirect rule with
    nujly.com's records proxied, and nujly.com taken off Render. Anything still
    calling the API at nujly.com stops working at that point, which is why the
    mobile app moves first.
