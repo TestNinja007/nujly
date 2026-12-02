@@ -4,7 +4,7 @@
 # database is empty, then serve.
 services:
   - type: web
-    name: nujly
+    name: nudgely
     runtime: docker
     dockerfilePath: ./Dockerfile
     dockerContext: .

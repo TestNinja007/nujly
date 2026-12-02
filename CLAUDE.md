@@ -26,12 +26,16 @@ a person reads it.
 **Only what a person sees changed.** The wordmark, page titles, emails,
 notifications, the API document's title, the mobile app's name under its icon
 and the test results site say nudgely. The names in the code keep nujly: the
-repositories, npm packages, databases and roles, the Render service,
-the browser storage keys, the test framework's Prometheus and Grafana
+repositories, npm packages, the databases and roles that Docker Compose and CI
+create, the browser storage keys, the test framework's Prometheus and Grafana
 identifiers, and the mobile app's ID, `com.nujly.app`. Nobody sees those, and
-they were all renamed once already, on 17 November. The production database
-is the exception: it was replaced the same day, and the new one is named
-`nudgely-db`.
+they were all renamed once already, on 17 November.
+
+Two names on Render changed the same day. The production database was
+replaced, because the old one had expired, and the new one is `nudgely-db`.
+The owner renamed the service to `nudgely`; its address stays
+`alarm-configurator.onrender.com`, because Render fixes that when a service
+is created.
 
 **The owner chose it knowing the name is shared.** Checked on 24 November 2026:
 
@@ -136,8 +140,9 @@ the old one. The owner asked for one name throughout. Renamed that day:
 - the database and role that Docker Compose and CI create: `nujly` and
   `nujly_app`;
 - the test framework's Prometheus job, Grafana dashboard and container names;
-- the Render service, `nujly`, and the source it builds from,
-  `https://github.com/TestNinja007/nujly`. Both are set in Render's dashboard.
+- the Render service, `nujly` (renamed `nudgely` on 2 December), and the
+  source it builds from, `https://github.com/TestNinja007/nujly`. Both are set
+  in Render's dashboard.
 
 Some names stay, because changing them is not possible or costs more than it
 gives:
