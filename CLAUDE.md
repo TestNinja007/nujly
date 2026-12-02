@@ -181,6 +181,28 @@ third-party payment provider, not store billing. So the stores' rules on what
 an app may say or link to about outside purchases apply to the mobile app, and
 they vary by country.
 
+### The alarm wizard and the way home
+
+*Decided 2 December 2026, at the owner's request:*
+
+- The wizard's second step is **Timing**. It was Schedule.
+- The time of day is **Now** or **Choose a time**, and Choose stays the
+  default, so nothing changes for anyone who does not pick Now. Now is read in
+  the alarm's own zone at the moment of saving, and a draft keeps the choice
+  rather than the time. The server still receives a plain `HH:mm`, so R-11 is
+  unchanged.
+- Every page links back to the Alarm Dashboard: a **Dashboard** button in the
+  top bar, and the name beside the logo. Until then the top bar had no way
+  back, and only the browser's Back button returned there.
+
+The default start date became today in the alarm's zone rather than in UTC at
+the same time, because Now made the old one visible: in Toronto, UTC is already
+tomorrow from 7 pm, so a Now alarm made in the evening would not have started
+until the next day.
+
+No documented rule or test case covers Now or the way home. Those are the
+owner's to write, as with sequences.
+
 ## Deployment
 
 **Render deploys do not happen on push.** Pushing to `main` does not make it
