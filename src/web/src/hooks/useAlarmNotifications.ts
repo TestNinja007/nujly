@@ -363,7 +363,7 @@ export function useAlarmNotifications() {
   const sendTest = useCallback(() => {
     if (currentPermission() !== 'granted') return;
     try {
-      new Notification('nujly', {
+      new Notification('nudgely', {
         body: 'Notifications are working. Alarms will appear like this.',
         tag: 'nujly-test',
       });

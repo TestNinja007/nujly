@@ -18,6 +18,61 @@ would drift, which is DEF-15 one layer up.
 
 ### The name
 
+*Decided 2 December 2026:* the product is called **nudgely**, spelled
+n-u-d-g-e-l-y, and its address is **nudgely.ca**. It was nujly from
+11 November, and Nudge before that. It is still written in lower case wherever
+a person reads it.
+
+**Only what a person sees changed.** The wordmark, page titles, emails,
+notifications, the API document's title, the mobile app's name under its icon
+and the test results site say nudgely. The names in the code keep nujly: the
+repositories, folders, npm packages, databases and roles, the Render service,
+the browser storage keys, the test framework's Prometheus and Grafana
+identifiers, and the mobile app's ID, `com.nujly.app`. Nobody sees those, and
+they were all renamed once already, on 17 November.
+
+**The owner chose it knowing the name is shared.** Checked on 24 November 2026:
+
+- nudgely.com has no site, but it has been registered since 2016 and was for
+  sale at US$14,995. nudgely.net, .app, .io and .co are taken too.
+- Three App Store apps carry the name with words after it: "Nudgely Live", an
+  AI reading app; "Nudgely by Amat Solutions", gym reminders; and "Nudgely: w/
+  voice reminders", the closest to this product. Google Play has the first
+  two.
+- At least five sites use it, among them nudgely.co (personal
+  accountability), nudgelyapp.com (task reminders for teams) and
+  trynudgely.com (family check-in calls).
+- Nobody had registered it as a trademark when the registers were searched on
+  11 November. The only filing was "MRS. NUDGELY", for AI chatbot software.
+
+So the name can be used but probably not owned, and an earlier user could
+object. The check of 11 November recorded only two of these products, and
+missed the rest, including the voice-reminder app, out since August 2026.
+Have a trademark agent assess the name before the app goes on the stores,
+which is when a name becomes hard to change.
+
+**nudgely.ca is registered** at Cloudflare, since 24 November 2026. It renews
+every November, so auto-renew must stay on. A .ca domain needs a Canadian
+presence. **nujly.com stays registered** until November 2027.
+
+**Moving the site to nudgely.ca is done in the dashboards, in this order:**
+
+1. Render: add `nudgely.ca` under the service's **Custom Domains**; Render
+   adds `www` itself. Cloudflare: two CNAME records, `@` and `www`, pointing
+   at `alarm-configurator.onrender.com`, **DNS only**. Then **Verify** in
+   Render. Its free plan includes two custom domains and charges US$0.25 a
+   month for each one beyond.
+2. Deploy the rename, and set `MAIL_FROM` to `nudgely <no-reply@nujly.com>`.
+   The address stays on nujly.com until Brevo has authenticated nudgely.ca.
+3. Rebuild the mobile app, which calls `https://nudgely.ca/api/v1`.
+4. Only then send nujly.com to nudgely.ca: a Cloudflare redirect rule with
+   nujly.com's records proxied, and nujly.com taken off Render. Anything still
+   calling the API at nujly.com stops working at that point, which is why the
+   mobile app moves first.
+
+**Before that, it was nujly.** The record of that name follows, because it
+still explains most of the names in the code.
+
 *Decided 11 November 2026:* the product is called **nujly**, spelled
 n-u-j-l-y. It is an invented spelling of "nudge". It was Nudge.
 
@@ -100,8 +155,8 @@ The common noun stays a common noun: "a nudge, not a siren" is the product's
 voice, not its name.
 
 The deployed site's sender name comes from `MAIL_FROM`, which is set in the
-Render dashboard rather than in `render.yaml`. If it names Nudge, it changes
-there, by hand.
+Render dashboard rather than in `render.yaml`, so a rename changes it there,
+by hand.
 
 ### App first
 

@@ -13,11 +13,11 @@ export async function sendVerificationCode(options: {
 }): Promise<void> {
   await sendMail({
     to: options.to,
-    subject: `Your nujly code is ${options.code}`,
+    subject: `Your nudgely code is ${options.code}`,
     text: [
       `Hello ${options.name},`,
       '',
-      'Use this code to finish creating your nujly account:',
+      'Use this code to finish creating your nudgely account:',
       '',
       `    ${options.code}`,
       '',
@@ -27,7 +27,7 @@ export async function sendVerificationCode(options: {
       'If you did not ask for an account, ignore this message: nothing happens',
       'until the code is entered.',
       '',
-      '— nujly',
+      '— nudgely',
     ].join('\n'),
   });
 }
@@ -39,11 +39,11 @@ export async function sendPasswordResetCode(options: {
 }): Promise<void> {
   await sendMail({
     to: options.to,
-    subject: `Your nujly password reset code is ${options.code}`,
+    subject: `Your nudgely password reset code is ${options.code}`,
     text: [
       `Hello ${options.name},`,
       '',
-      'Use this code to choose a new nujly password:',
+      'Use this code to choose a new nudgely password:',
       '',
       `    ${options.code}`,
       '',
@@ -53,7 +53,7 @@ export async function sendPasswordResetCode(options: {
       'If you did not ask to reset your password, ignore this message. Your',
       'password has not changed and nothing happens until the code is used.',
       '',
-      '— nujly',
+      '— nudgely',
     ].join('\n'),
   });
 }

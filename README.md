@@ -1,6 +1,7 @@
-# nujly
+# nudgely
 
-Formerly "Alarm Configurator", then Nudge.
+Formerly "Alarm Configurator", then Nudge, then nujly. The repositories,
+packages and databases are still named nujly.
 
 A small web application for configuring recurring alarms: folders hold alarms,
 an alarm is a local time of day plus an IANA time zone plus a repetition rule,
@@ -63,7 +64,7 @@ pointing the main API at it.
 service built from the [`Dockerfile`](Dockerfile)'s `api` image. That is the
 same image CI's `container` job builds and starts on every push. It migrates,
 seeds if the database is empty, then serves. The live site is
-<https://nujly.com>.
+<https://nudgely.ca>.
 
 The deployed configuration differs from local in these ways, all deliberate:
 
