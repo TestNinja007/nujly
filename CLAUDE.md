@@ -18,6 +18,70 @@ would drift, which is DEF-15 one layer up.
 
 ### The name
 
+*Decided 2 December 2026:* the product is called **nudgely**, spelled
+n-u-d-g-e-l-y, and its address is **nudgely.ca**. It was nujly from
+11 November, and Nudge before that. It is still written in lower case wherever
+a person reads it.
+
+**Only what a person sees changed.** The wordmark, page titles, emails,
+notifications, the API document's title, the mobile app's name under its icon
+and the test results site say nudgely. The names in the code keep nujly: the
+repositories, npm packages, the databases and roles that Docker Compose and CI
+create, the browser storage keys, the test framework's Prometheus and Grafana
+identifiers, and the mobile app's ID, `com.nujly.app`. Nobody sees those, and
+they were all renamed once already, on 17 November.
+
+Two names on Render changed the same day. The production database was
+replaced, because the old one had expired, and the new one is `nudgely-db`.
+The owner renamed the service to `nudgely`; its address stays
+`alarm-configurator.onrender.com`, because Render fixes that when a service
+is created.
+
+**The owner chose it knowing the name is shared.** Checked on 24 November 2026:
+
+- nudgely.com has no site, but it has been registered since 2016 and was for
+  sale at US$14,995. nudgely.net, .app, .io and .co are taken too.
+- Three App Store apps carry the name with words after it: "Nudgely Live", an
+  AI reading app; "Nudgely by Amat Solutions", gym reminders; and "Nudgely: w/
+  voice reminders", the closest to this product. Google Play has the first
+  two.
+- At least five sites use it, among them nudgely.co (personal
+  accountability), nudgelyapp.com (task reminders for teams) and
+  trynudgely.com (family check-in calls).
+- Nobody had registered it as a trademark when the registers were searched on
+  11 November. The only filing was "MRS. NUDGELY", for AI chatbot software.
+
+So the name can be used but probably not owned, and an earlier user could
+object. The check of 11 November recorded only two of these products, and
+missed the rest, including the voice-reminder app, out since August 2026.
+Have a trademark agent assess the name before the app goes on the stores,
+which is when a name becomes hard to change.
+
+**nudgely.ca is registered** at Cloudflare, since 24 November 2026. It renews
+every November, so auto-renew must stay on. A .ca domain needs a Canadian
+presence. **nujly.com stays registered** until November 2027.
+
+**The site has been served on nudgely.ca since 2 December 2026,** and on
+`www.nudgely.ca`, which Render redirects to it. They are custom domains on the
+Render service, and in Cloudflare both are CNAME records pointing at
+`alarm-configurator.onrender.com`, **DNS only**, for the same reason as
+nujly.com's: Render issues the certificate itself. Render's free plan includes
+two custom domains and charges US$0.25 a month for each one beyond, so the
+four, nujly.com's and nudgely.ca's, cost something until nujly.com comes off.
+
+**The rest of the move is done in the dashboards, in this order:**
+
+1. Deploy the rename, and set `MAIL_FROM` to `nudgely <no-reply@nujly.com>`.
+   The address stays on nujly.com until Brevo has authenticated nudgely.ca.
+2. Rebuild the mobile app, which calls `https://nudgely.ca/api/v1`.
+3. Only then send nujly.com to nudgely.ca: a Cloudflare redirect rule with
+   nujly.com's records proxied, and nujly.com taken off Render. Anything still
+   calling the API at nujly.com stops working at that point, which is why the
+   mobile app moves first.
+
+**Before that, it was nujly.** The record of that name follows, because it
+still explains most of the names in the code.
+
 *Decided 11 November 2026:* the product is called **nujly**, spelled
 n-u-j-l-y. It is an invented spelling of "nudge". It was Nudge.
 
@@ -79,8 +143,9 @@ the old one. The owner asked for one name throughout. Renamed that day:
 - the database and role that Docker Compose and CI create: `nujly` and
   `nujly_app`;
 - the test framework's Prometheus job, Grafana dashboard and container names;
-- the Render service, `nujly`, and the source it builds from,
-  `https://github.com/TestNinja007/nujly`. Both are set in Render's dashboard.
+- the Render service, `nujly` (renamed `nudgely` on 2 December), and the
+  source it builds from, `https://github.com/TestNinja007/nujly`. Both are set
+  in Render's dashboard.
 
 Some names stay, because changing them is not possible or costs more than it
 gives:
@@ -89,7 +154,8 @@ gives:
   service is created, and people use nujly.com.
 - The production database, `alarm1-configurator-db`. Render cannot rename a
   database, and this one expires around 1 December anyway: call the next one
-  `nujly-db`.
+  `nujly-db`. It became `nudgely-db` instead, on 2 December, after the
+  product's second rename.
 - The owner's local database, `alarm_configurator`. Renaming it needs the
   PostgreSQL superuser, and `.env` already points at it.
 - Two keys in the browser's storage. The web app moves them to their new
@@ -124,13 +190,15 @@ without checking — the served asset hashes against a local build will tell you
 **The database is on Render's free plan, and free databases expire about 30
 days after creation.** The first one, created 25 September 2026, expired in late
 October and took the site down: the app migrates and seeds at boot, so with no
-database it never becomes healthy and requests simply hang.
+database it never becomes healthy and requests simply hang. Its replacement,
+`alarm1-configurator-db`, created 1 November, was suspended by Render on
+1 December the same way.
 
 *Decided 1 November 2026:* replace it with another free Render database rather
 than pay or move providers - accepting that it will expire again roughly 30 days
 after creation. When the site goes down with requests hanging rather than
 erroring, check the database's status in the Render dashboard first. Recovery
-is: new free database (same region; Render will not reuse an expired database's name, so the name changes and `render.yaml` must change with it — currently `alarm1-configurator-db`; call the next one `nujly-db`), point `DATABASE_URL` at it,
+is: new free database (same region; Render will not reuse an expired database's name, so the name changes and `render.yaml` must change with it — currently `nudgely-db`, created 2 December 2026; call the next one `nudgely-db-2`), point `DATABASE_URL` at it,
 deploy manually; boot recreates the schema and the demo seed.
 
 **Production runs in the container.** The Render service builds the

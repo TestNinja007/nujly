@@ -123,7 +123,7 @@ export const config = {
     ignoreTls: process.env.MAIL_IGNORE_TLS === '1',
     user: process.env.MAIL_USER,
     password: process.env.MAIL_PASSWORD,
-    from: process.env.MAIL_FROM ?? 'nujly <no-reply@nujly.test>',
+    from: process.env.MAIL_FROM ?? 'nudgely <no-reply@nudgely.test>',
     /** Brevo REST API key, the one beginning xkeysib-. Only used by `brevo`. */
     apiKey: process.env.MAIL_API_KEY,
   },

@@ -67,7 +67,7 @@ async function main(): Promise<void> {
       listDelayMs: config.listDelayMs,
       cookieSecure: config.cookieSecure,
     },
-    'nujly ready',
+    'nudgely ready',
   );
 }
 
