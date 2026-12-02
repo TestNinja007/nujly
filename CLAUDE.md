@@ -26,7 +26,7 @@ a person reads it.
 **Only what a person sees changed.** The wordmark, page titles, emails,
 notifications, the API document's title, the mobile app's name under its icon
 and the test results site say nudgely. The names in the code keep nujly: the
-repositories, folders, npm packages, databases and roles, the Render service,
+repositories, npm packages, databases and roles, the Render service,
 the browser storage keys, the test framework's Prometheus and Grafana
 identifiers, and the mobile app's ID, `com.nujly.app`. Nobody sees those, and
 they were all renamed once already, on 17 November.
