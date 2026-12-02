@@ -253,6 +253,19 @@ caught on step one rather than three screens later at submit. Going **back** is
 never blocked. The server validates everything again regardless — the step
 check is a convenience, not the enforcement.
 
+### Now, or a chosen time
+
+The wizard's second step, **Timing**, sets the time of day one of two ways.
+**Choose a time** is the default and takes the time from the field. **Now**
+takes the time at the moment the alarm is saved, read in the alarm's own time
+zone, so it first rings at its next time after that: one repeat later, or the
+same time tomorrow. A draft keeps the choice rather than the time, so a draft
+resumed later still means the moment it is saved. Either way the server
+receives an ordinary `HH:mm`.
+
+The default start date is today in the alarm's time zone. It used to be today
+in UTC, which west of Greenwich is already tomorrow in the evening.
+
 ### Repeating within a day
 
 The `rule` decides which **days** an alarm falls on. Three optional fields decide

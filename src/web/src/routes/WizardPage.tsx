@@ -1,4 +1,4 @@
-import { useState, useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ApiError, api } from '../api/client';
@@ -22,6 +22,7 @@ import { say } from '../lib/audioSpeech';
 import { speechFor } from '../lib/speechTemplate';
 import { OccurrencePreview } from '../components/OccurrencePreview';
 import { useToast } from '../components/Toaster';
+import { dateAt, timeOfDayAt } from '../lib/now';
 
 /**
  * A-03: a four-step create wizard whose draft lives on the server. Every step
@@ -32,7 +33,9 @@ import { useToast } from '../components/Toaster';
  * a half-finished edit has somewhere to live already, namely the saved alarm.
  */
 
-const STEPS = ['Basics', 'Schedule', 'Repetition', 'Review'] as const;
+const STEPS = ['Basics', 'Timing', 'Repetition', 'Review'] as const;
+
+const DEFAULT_TIMEZONE = 'America/Toronto';
 
 /**
  * The URL segment, and the form value, that stand for "no folder at all".
@@ -52,6 +55,12 @@ interface WizardForm {
   speechText: string;
   speechFinalText: string;
   speechVoice: 'male' | 'female';
+  /**
+   * Now: the time of day is whatever time it is when the alarm is saved, read
+   * in the alarm's zone. Choose: the time in `timeOfDay`. The mode, not the
+   * time, is what a draft keeps, so a draft resumed tomorrow still means now.
+   */
+  timeMode: 'now' | 'choose';
   timeOfDay: string;
   timezone: string;
   startDate: string;
@@ -81,9 +90,12 @@ function emptyForm(folderId: string): WizardForm {
     speechText: '',
     speechFinalText: '',
     speechVoice: 'female',
+    timeMode: 'choose',
     timeOfDay: '07:00',
-    timezone: 'America/Toronto',
-    startDate: new Date().toISOString().slice(0, 10),
+    timezone: DEFAULT_TIMEZONE,
+    // Today where the alarm is, not in UTC, which is already tomorrow in the
+    // evening west of Greenwich.
+    startDate: dateAt(new Date(), DEFAULT_TIMEZONE),
     endMode: 'never',
     endDate: '',
     endTime: '',
@@ -105,6 +117,7 @@ function formFromAlarm(alarm: Alarm): WizardForm {
     speechText: alarm.speechText ?? '',
     speechFinalText: alarm.speechFinalText ?? '',
     speechVoice: alarm.speechVoice ?? 'female',
+    timeMode: 'choose',
     timeOfDay: alarm.timeOfDay,
     timezone: alarm.timezone,
     startDate: alarm.startDate,
@@ -119,6 +132,11 @@ function formFromAlarm(alarm: Alarm): WizardForm {
     rule: alarm.rule,
     selfDestruct: alarm.selfDestruct,
   };
+}
+
+/** The form with Now resolved to the time of day at that instant. */
+function withTimeAt(form: WizardForm, instant: Date): WizardForm {
+  return form.timeMode === 'now' ? { ...form, timeOfDay: timeOfDayAt(instant, form.timezone) } : form;
 }
 
 /** The request body, with the end mode collapsed into the two exclusive fields. */
@@ -158,6 +176,20 @@ export function WizardPage({ mode }: { mode: 'create' | 'edit' }) {
   const alarmId = params.alarmId;
   const [step, setStep] = useState(1);
   const [form, setForm] = useState<WizardForm>(() => emptyForm(folderValue(params.folderId)));
+
+  /*
+   * While Now is chosen the clock is read every few seconds, so the time on
+   * screen, the step checks and the preview stay current. Saving reads it
+   * once more, so the alarm gets the moment it was saved.
+   */
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    if (form.timeMode !== 'now') return undefined;
+    const timer = window.setInterval(() => setNow(new Date()), 10_000);
+    return () => window.clearInterval(timer);
+  }, [form.timeMode]);
+  /** The form as it stands this minute: everything that reads the time reads this. */
+  const timing = withTimeAt(form, now);
 
   // Offered so an alarm made in the moment can be filed afterwards, which is
   // the whole reason a folder is optional.
@@ -229,8 +261,8 @@ export function WizardPage({ mode }: { mode: 'create' | 'edit' }) {
   const submit = useMutation({
     mutationFn: () =>
       mode === 'create'
-        ? api.post<Alarm>('/alarms', toPayload(form))
-        : api.put<Alarm>(`/alarms/${alarmId}`, toPayload(form)),
+        ? api.post<Alarm>('/alarms', toPayload(withTimeAt(form, new Date())))
+        : api.put<Alarm>(`/alarms/${alarmId}`, toPayload(withTimeAt(form, new Date()))),
     onSuccess: async (alarm) => {
       if (mode === 'create') await discardDraft.mutateAsync();
       await queryClient.invalidateQueries({ queryKey: ['alarms'] });
@@ -267,7 +299,9 @@ export function WizardPage({ mode }: { mode: 'create' | 'edit' }) {
     }
 
     if (which === 2) {
-      if (!form.timeOfDay) problems.timeOfDay = 'Choose a time of day.';
+      if (form.timeMode === 'choose' && !form.timeOfDay) {
+        problems.timeOfDay = 'Choose a time of day.';
+      }
       if (!form.startDate) problems.startDate = 'Choose a start date.';
       if (form.endMode === 'date' && !form.endDate) {
         problems.endDate = 'Choose the date the alarm should stop.';
@@ -281,7 +315,7 @@ export function WizardPage({ mode }: { mode: 'create' | 'edit' }) {
       if (form.rule.type === 'weekly' && form.rule.byWeekday.length === 0) {
         problems.byWeekday = 'Choose at least one weekday.';
       }
-      if (form.repeatWithinDay && form.endTimeOfDay <= form.timeOfDay) {
+      if (form.repeatWithinDay && form.endTimeOfDay <= timing.timeOfDay) {
         problems.endTimeOfDay = 'The window must end later in the day than it starts.';
       }
     }
@@ -505,7 +539,7 @@ export function WizardPage({ mode }: { mode: 'create' | 'edit' }) {
                             8,
                             Math.floor(
                               (toMinutesOfDay(form.endTimeOfDay) -
-                                toMinutesOfDay(form.timeOfDay)) /
+                                toMinutesOfDay(timing.timeOfDay)) /
                                 Math.max(
                                   1,
                                   (Number.parseInt(form.repeatEvery, 10) || 1) *
@@ -597,17 +631,55 @@ export function WizardPage({ mode }: { mode: 'create' | 'edit' }) {
               ) : null}
             </div>
 
+            <fieldset className="fieldset" data-testid="alarm-time-mode">
+              <legend>Time of day</legend>
+              <label className="radio-row">
+                <input
+                  type="radio"
+                  name="time-mode"
+                  value="now"
+                  checked={form.timeMode === 'now'}
+                  onChange={() => {
+                    setNow(new Date());
+                    update({ timeMode: 'now' });
+                  }}
+                  data-testid="alarm-time-mode-now-radio"
+                />
+                Now
+              </label>
+              <label className="radio-row">
+                <input
+                  type="radio"
+                  name="time-mode"
+                  value="choose"
+                  checked={form.timeMode === 'choose'}
+                  onChange={() => update({ timeMode: 'choose' })}
+                  data-testid="alarm-time-mode-choose-radio"
+                />
+                Choose a time
+              </label>
+            </fieldset>
+
             <div className="field">
-              <label htmlFor="alarm-time">Time of day</label>
-              <input
-                id="alarm-time"
-                type="time"
-                value={form.timeOfDay}
-                onChange={(event) => update({ timeOfDay: event.target.value })}
-                aria-invalid={fieldError('timeOfDay') ? true : undefined}
-                aria-describedby={fieldError('timeOfDay') ? 'alarm-time-error' : undefined}
-                data-testid="alarm-time-input"
-              />
+              {form.timeMode === 'now' ? (
+                <p className="field-hint" data-testid="alarm-time-now-hint">
+                  It is {timing.timeOfDay} now in {form.timezone}. The alarm takes the time at the
+                  moment you save it.
+                </p>
+              ) : (
+                <>
+                  <label htmlFor="alarm-time">Time</label>
+                  <input
+                    id="alarm-time"
+                    type="time"
+                    value={form.timeOfDay}
+                    onChange={(event) => update({ timeOfDay: event.target.value })}
+                    aria-invalid={fieldError('timeOfDay') ? true : undefined}
+                    aria-describedby={fieldError('timeOfDay') ? 'alarm-time-error' : undefined}
+                    data-testid="alarm-time-input"
+                  />
+                </>
+              )}
               {fieldError('timeOfDay') ? (
                 <p id="alarm-time-error" className="field-error" data-testid="alarm-time-error">
                   {fieldError('timeOfDay')}
@@ -709,7 +781,7 @@ export function WizardPage({ mode }: { mode: 'create' | 'edit' }) {
         ) : null}
 
         {step === 3 ? (
-          <RepetitionStep form={form} update={update} error={error} fieldError={fieldError} />
+          <RepetitionStep form={timing} update={update} error={error} fieldError={fieldError} />
         ) : null}
 
         {step === 4 ? (
@@ -719,7 +791,8 @@ export function WizardPage({ mode }: { mode: 'create' | 'edit' }) {
               <dd data-testid="review-name">{form.name || '—'}</dd>
               <dt>Time</dt>
               <dd data-testid="review-time">
-                {form.timeOfDay} {form.timezone}
+                {timing.timeOfDay} {form.timezone}
+                {form.timeMode === 'now' ? ' (now, set when you save)' : ''}
               </dd>
               <dt>Starts</dt>
               <dd data-testid="review-start">{form.startDate}</dd>
@@ -745,7 +818,7 @@ export function WizardPage({ mode }: { mode: 'create' | 'edit' }) {
                 <>
                   <dt>During the day</dt>
                   <dd data-testid="review-window">
-                    every {form.repeatEvery} {form.repeatUnit} from {form.timeOfDay} to{' '}
+                    every {form.repeatEvery} {form.repeatUnit} from {timing.timeOfDay} to{' '}
                     {form.endTimeOfDay}
                   </dd>
                 </>
@@ -754,7 +827,7 @@ export function WizardPage({ mode }: { mode: 'create' | 'edit' }) {
 
             <OccurrencePreview
               request={{
-                timeOfDay: form.timeOfDay,
+                timeOfDay: timing.timeOfDay,
                 timezone: form.timezone,
                 startDate: form.startDate,
                 endDate: form.endMode === 'date' && form.endDate ? form.endDate : null,
