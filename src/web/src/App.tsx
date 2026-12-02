@@ -50,12 +50,16 @@ function TopBar({ session }: { session: Session }) {
      * a change has reached this browser rather than only the server.
      */
     <header className="topbar" data-testid="app-topbar" data-armed-alarms={notifications.armed}>
-      <span className="topbar-brand">
+      {/* The way home from every other page; the logo leads there too. */}
+      <Link className="topbar-brand" to="/folders" data-testid="topbar-home-link">
         <Logo size={22} />
         nudgely
-      </span>
+      </Link>
       <div className="topbar-user">
         <span data-testid="topbar-user-name">{session.user.name}</span>
+        <Link className="button" to="/folders" data-testid="dashboard-link">
+          Dashboard
+        </Link>
         {session.user.role === 'admin' ? (
           <Link className="button" to="/admin" data-testid="admin-link">
             Accounts
