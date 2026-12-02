@@ -88,6 +88,9 @@ body {
   gap: 8px;
   align-items: center;
   font-weight: 600;
+  /* A link home, but it should still read as the name, not as a link. */
+  color: inherit;
+  text-decoration: none;
 }
 
 .topbar-user {
