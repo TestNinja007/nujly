@@ -29,7 +29,9 @@ and the test results site say nudgely. The names in the code keep nujly: the
 repositories, npm packages, databases and roles, the Render service,
 the browser storage keys, the test framework's Prometheus and Grafana
 identifiers, and the mobile app's ID, `com.nujly.app`. Nobody sees those, and
-they were all renamed once already, on 17 November.
+they were all renamed once already, on 17 November. The production database
+is the exception: it was replaced the same day, and the new one is named
+`nudgely-db`.
 
 **The owner chose it knowing the name is shared.** Checked on 24 November 2026:
 
@@ -144,7 +146,8 @@ gives:
   service is created, and people use nujly.com.
 - The production database, `alarm1-configurator-db`. Render cannot rename a
   database, and this one expires around 1 December anyway: call the next one
-  `nujly-db`.
+  `nujly-db`. It became `nudgely-db` instead, on 2 December, after the
+  product's second rename.
 - The owner's local database, `alarm_configurator`. Renaming it needs the
   PostgreSQL superuser, and `.env` already points at it.
 - Two keys in the browser's storage. The web app moves them to their new
@@ -179,13 +182,15 @@ without checking — the served asset hashes against a local build will tell you
 **The database is on Render's free plan, and free databases expire about 30
 days after creation.** The first one, created 25 September 2026, expired in late
 October and took the site down: the app migrates and seeds at boot, so with no
-database it never becomes healthy and requests simply hang.
+database it never becomes healthy and requests simply hang. Its replacement,
+`alarm1-configurator-db`, created 1 November, was suspended by Render on
+1 December the same way.
 
 *Decided 1 November 2026:* replace it with another free Render database rather
 than pay or move providers - accepting that it will expire again roughly 30 days
 after creation. When the site goes down with requests hanging rather than
 erroring, check the database's status in the Render dashboard first. Recovery
-is: new free database (same region; Render will not reuse an expired database's name, so the name changes and `render.yaml` must change with it — currently `alarm1-configurator-db`; call the next one `nujly-db`), point `DATABASE_URL` at it,
+is: new free database (same region; Render will not reuse an expired database's name, so the name changes and `render.yaml` must change with it — currently `nudgely-db`, created 2 December 2026; call the next one `nudgely-db-2`), point `DATABASE_URL` at it,
 deploy manually; boot recreates the schema and the demo seed.
 
 **Production runs in the container.** The Render service builds the

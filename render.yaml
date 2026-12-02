@@ -15,7 +15,7 @@ services:
         value: production
       - key: DATABASE_URL
         fromDatabase:
-          name: alarm1-configurator-db
+          name: nudgely-db
           property: connectionString
       - key: SESSION_SECRET
         generateValue: true
@@ -57,9 +57,9 @@ services:
         value: "600"
 
 databases:
-  - name: alarm1-configurator-db
+  - name: nudgely-db
     plan: free
-    # Matches the replacement created in the dashboard on 1 November 2026, so a
+    # Matches the replacement created in the dashboard on 2 December 2026, so a
     # Blueprint sync describes the database that exists rather than another.
-    databaseName: alarm1_configurator_db
-    user: alarm1_configurator_db_user
+    databaseName: nudgely_db
+    user: nudgely_db_user
