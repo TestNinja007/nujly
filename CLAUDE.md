@@ -155,8 +155,8 @@ The common noun stays a common noun: "a nudge, not a siren" is the product's
 voice, not its name.
 
 The deployed site's sender name comes from `MAIL_FROM`, which is set in the
-Render dashboard rather than in `render.yaml`, so a rename changes it there,
-by hand.
+Render dashboard rather than in `render.yaml`. If it names Nudge, it changes
+there, by hand.
 
 ### App first
 
