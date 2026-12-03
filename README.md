@@ -266,6 +266,19 @@ receives an ordinary `HH:mm`.
 The default start date is today in the alarm's time zone. It used to be today
 in UTC, which west of Greenwich is already tomorrow in the evening.
 
+### The dashboard
+
+The Alarm Dashboard shows every alarm as a tile, in a section per group, with
+the alarms in no group first (R-20). Drag a tile onto another section to move
+it into that group, or onto **Not in a group** to take it out (R-33). Click a
+tile to open it. Each tile's menu does the same without dragging, which needs a
+mouse: **Edit**, **Turn on** or **Turn off**, **Move to** each other group,
+**Take out of its group**, and **Delete**.
+
+A move shows at once. It goes back if the server refuses it, typically because
+the name is taken in that group (R-09) or among the alarms in no group (R-21),
+and the server's reason is shown.
+
 ### Repeating within a day
 
 The `rule` decides which **days** an alarm falls on. Three optional fields decide
@@ -773,6 +786,11 @@ kebab-case, `area-element` form:
 - buttons end in `-button`: `wizard-next-button`, `alarm-delete-button`
 - repeated rows share one id and carry their own identity in a data attribute:
   `alarm-row` with `data-alarm-id`, `folder-row` with `data-folder-id`
+- on the dashboard, `folder-row` is a group's header, holding only its name,
+  counts and menu, so finding a group by its text never matches an alarm's
+  name. Tiles are `loose-alarm-row` for alarms in no group, as the rows were
+  before tiles, and `group-alarm-tile` for the rest, each with `data-alarm-id`
+  and a menu, `alarm-tile-actions-button`
 
 Elements are also reachable by role and accessible name: the enable control is a
 `switch` with `aria-checked`, dialogs trap focus, form inputs have real labels,

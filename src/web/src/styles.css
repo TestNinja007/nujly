@@ -569,6 +569,135 @@ a:focus-visible {
   font-size: 0.9rem;
 }
 
+/* The dashboard board: a section per group, its alarms as tiles ----------- */
+
+.board,
+.board-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.board-groups {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.board-hint {
+  margin: 0;
+}
+
+.board-section {
+  border-radius: var(--radius);
+  /* An outline, not a border, so showing a drop target moves nothing. */
+  outline: 2px dashed transparent;
+  outline-offset: 6px;
+  transition: outline-color 120ms, background-color 120ms;
+}
+
+.board-section[data-drop-target='true'] {
+  outline-color: var(--accent);
+  background-color: color-mix(in srgb, var(--accent) 6%, transparent);
+}
+
+.board-section-header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.board-section .folder-row {
+  padding: 0 0 8px;
+}
+
+.board-section-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1rem;
+}
+
+.board-empty {
+  padding-top: 8px;
+  font-size: 0.9rem;
+}
+
+.tile-grid {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
+  gap: 10px;
+}
+
+.alarm-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 72px;
+  padding: 12px 48px 12px 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  cursor: grab;
+  transition: border-color 120ms, box-shadow 120ms, opacity 120ms;
+}
+
+.alarm-tile:hover,
+.alarm-tile:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 2px 8px rgb(22 25 29 / 8%);
+}
+
+.alarm-tile:active {
+  cursor: grabbing;
+}
+
+.alarm-tile-dragging {
+  opacity: 0.45;
+}
+
+.alarm-tile-moving {
+  opacity: 0.7;
+}
+
+.alarm-tile-link {
+  font-weight: 600;
+  color: var(--text);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.alarm-tile-off .alarm-tile-link {
+  color: var(--muted);
+}
+
+/* The name's link covers the whole tile, so a click anywhere opens it. */
+.alarm-tile-link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.alarm-tile-schedule,
+.alarm-tile-detail {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+/* Above the stretched link, so the menu opens instead of the alarm. */
+.alarm-tile-menu {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  z-index: 1;
+}
+
 .table {
   width: 100%;
   border-collapse: collapse;
