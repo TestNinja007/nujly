@@ -95,6 +95,34 @@ export interface AlarmList {
   pageSize: number;
 }
 
+/**
+ * The body PUT /alarms/:id takes, built from an alarm as it is, in another
+ * group (null for none). The schema refuses unknown properties, so this names
+ * exactly the fields it accepts; `enabled` is not one of them and is left
+ * as it was.
+ */
+export function alarmMoveBody(alarm: Alarm, folderId: string | null) {
+  return {
+    folderId,
+    name: alarm.name,
+    note: alarm.note,
+    timeOfDay: alarm.timeOfDay,
+    timezone: alarm.timezone,
+    startDate: alarm.startDate,
+    endDate: alarm.endDate,
+    endTime: alarm.endTime,
+    endAfterOccurrences: alarm.endAfterOccurrences,
+    speechText: alarm.speechText,
+    speechFinalText: alarm.speechFinalText,
+    speechVoice: alarm.speechVoice,
+    endTimeOfDay: alarm.endTimeOfDay,
+    repeatEvery: alarm.repeatEvery,
+    repeatUnit: alarm.repeatUnit,
+    rule: alarm.rule,
+    selfDestruct: alarm.selfDestruct,
+  };
+}
+
 export type AlarmSort = 'name' | 'created' | 'next';
 
 /** Renders a rule as the short phrase shown in the list's Repeats column. */

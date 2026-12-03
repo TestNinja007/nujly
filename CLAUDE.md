@@ -203,6 +203,28 @@ until the next day.
 No documented rule or test case covers Now or the way home. Those are the
 owner's to write, as with sequences.
 
+### The dashboard: alarms as tiles
+
+*Decided 2 December 2026, the owner's pick of three layouts:* the dashboard
+shows every alarm as a tile, in a section per group, with the alarms in no
+group first. A tile is dragged onto another section to move it, and clicked to
+open it. Its menu offers Edit, Turn on or off, Move to each group, Take out of
+its group, and Delete, because dragging needs a mouse and a phone or a
+keyboard needs the same moves. The other two layouts were one grid with the
+groups as targets above it, and tiles only for the alarms in no group.
+
+- A move shows at once and goes back if the server refuses it (R-09, R-21),
+  with the server's reason.
+- The framework's dashboard page finds a group by the text of its
+  `folder-row`. That id is on the group's header, not its whole section, so an
+  alarm's name inside a tile can never make two groups match. Tiles for the
+  alarms in no group keep `loose-alarm-row`, as the rows were before.
+- The in-app preview browser's simulated mouse cannot start a native drag. The
+  drag was checked by dispatching the drag events inside the page: the drop
+  target lights, the move lands, and a refused move goes back.
+
+No test case covers dragging or the tile menu; those are the owner's to write.
+
 ## Deployment
 
 **Render deploys do not happen on push.** Pushing to `main` does not make it
