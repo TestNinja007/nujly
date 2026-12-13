@@ -198,6 +198,27 @@ assistant, and a short animation on the front page. The examples and the
 reasoning are in `docs/positioning.md`; the front page's **Why nudgely**
 section says it to visitors.
 
+### The front page: a scene at a time
+
+*Decided 13 December 2026, after the owner pointed to cluely.com:* the front
+page shows one idea a screen, and each part arrives as it is scrolled to. The
+pattern is borrowed, not the look: nudgely keeps its own words, colours and
+drawings.
+
+- Every section is a scene at least a screen tall, its heading and opening
+  words centred, and the hero fills the first screen.
+- Headings, words and cards rise into place as they scroll into view, a beat
+  apart (`useReveal`, and `data-reveal="0"` to `"3"` in `LandingPage.tsx`).
+  Nothing is hidden unless the script has run, and nothing moves for someone
+  who asked their system for less motion.
+- The Groups pillar shows layers: the Books group in front of two more, which
+  fan out as it arrives.
+- The header is pinned, and one row on a phone.
+
+The in-app preview browser draws no frames while its pane is not on screen,
+so nothing reveals there. This was checked in headless Chromium, through the
+test framework's Playwright, scrolling scene by scene.
+
 ### The alarm wizard and the way home
 
 *Decided 2 December 2026, at the owner's request:*
