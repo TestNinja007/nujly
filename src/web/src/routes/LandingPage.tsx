@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { api } from '../api/client';
 import { Logo } from '../components/Logo';
+import { useReveal } from '../hooks/useReveal';
 import {
   EverywhereArt,
   HeroArt,
@@ -87,6 +88,12 @@ const BOOKS_GROUP = [
   { name: 'Storybook', detail: '5 minutes a day' },
 ];
 
+/** The groups fanned out behind Books: what "a group per habit" adds up to. */
+const STACKED_GROUPS = [
+  { name: 'Workout', side: 'left', alarm: 'Legs', detail: '30s on, 10s off, eight rounds' },
+  { name: 'Wind-down', side: 'right', alarm: '4-7-8 breath', detail: '4 in, 7 hold, 8 out' },
+];
+
 const DIALS = [
   { dial: 'Starts', how: 'at a time, or now' },
   { dial: 'Repeats', how: 'every few seconds, minutes or hours' },
@@ -128,8 +135,15 @@ export function LandingPage() {
   });
   const canRegister = health.data?.registrationOpen ?? false;
 
+  /*
+   * A scene at a time: each section fills the screen, and its heading, words
+   * and cards rise into place as they scroll into view, a beat apart
+   * (data-reveal="0" to "3"). See useReveal for when nothing is hidden.
+   */
+  const reveal = useReveal();
+
   return (
-    <main className="landing" data-testid="landing-page">
+    <main className="landing" ref={reveal} data-testid="landing-page">
       <p className="landing-beta" data-testid="landing-beta">
         <span className="landing-beta-tag">Beta</span>
         nudgely is early and still changing. It is open source — the whole thing is{' '}
@@ -153,7 +167,7 @@ export function LandingPage() {
       </nav>
 
       <section className="landing-hero panel panel-blue">
-        <div className="landing-copy">
+        <div className="landing-copy" data-reveal="0">
           <h1 className="landing-headline">Plan your day out loud.</h1>
 
           <p className="landing-subhead">
@@ -196,37 +210,65 @@ export function LandingPage() {
           )}
         </div>
 
-        <div className="landing-art">
+        <div className="landing-art" data-reveal="2">
           <HeroArt />
         </div>
       </section>
 
-      <section className="landing-section" data-testid="landing-why">
-        <h2 className="landing-section-title">Why nudgely</h2>
+      <section className="landing-section landing-scene" data-testid="landing-why">
+        <h2 className="landing-section-title" data-reveal="0">
+          Why nudgely
+        </h2>
 
-        <p className="landing-prose">
+        <p className="landing-prose" data-reveal="1">
           An ordinary alarm app gives each alarm one time and one sound, in one
           long list. nudgely is built on two ideas it leaves out.
         </p>
 
         <div className="landing-pillars">
-          <article className="panel panel-blue landing-pillar" data-testid="landing-pillar-groups">
+          <article
+            className="panel panel-blue landing-pillar"
+            data-testid="landing-pillar-groups"
+            data-reveal="2"
+          >
             <p className="landing-pillar-eyebrow">1 · Groups</p>
             <h3 className="landing-card-title">Alarms that belong together, live together</h3>
             <p className="landing-pillar-text">
               Put the alarms for one habit in one group, and keep them for next
               time, instead of one long list you end up clearing out.
             </p>
-            <div className="landing-folder">
-              <h4 className="landing-folder-name">Books</h4>
-              <ul>
-                {BOOKS_GROUP.map((alarm) => (
-                  <li key={alarm.name}>
-                    <span className="landing-preset-name">{alarm.name}</span>
-                    <span className="landing-preset-detail">{alarm.detail}</span>
-                  </li>
-                ))}
-              </ul>
+            {/*
+              Layers: the Books group in front, two more behind it that fan out
+              as it arrives. The two behind are decoration, so a screen reader
+              hears only Books.
+            */}
+            <div className="landing-stack" data-reveal="3">
+              {STACKED_GROUPS.map((group) => (
+                <div
+                  key={group.name}
+                  className={`landing-folder landing-stack-card landing-stack-${group.side}`}
+                  aria-hidden="true"
+                >
+                  <h4 className="landing-folder-name">{group.name}</h4>
+                  <ul>
+                    <li>
+                      <span className="landing-preset-name">{group.alarm}</span>
+                      <span className="landing-preset-detail">{group.detail}</span>
+                    </li>
+                  </ul>
+                </div>
+              ))}
+              <div className="landing-folder landing-stack-card landing-stack-front">
+                <h4 className="landing-folder-name">Books</h4>
+                <ul>
+                  {BOOKS_GROUP.map((alarm) => (
+                    <li key={alarm.name}>
+                      <span className="landing-preset-name">{alarm.name}</span>
+                      <span className="landing-preset-detail">{alarm.detail}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             </div>
             <p className="landing-pillar-text">
               The same works for anything with parts: a workout, a wind-down, a
@@ -238,6 +280,7 @@ export function LandingPage() {
           <article
             className="panel panel-peach landing-pillar"
             data-testid="landing-pillar-intervals"
+            data-reveal="3"
           >
             <p className="landing-pillar-eyebrow">2 · Intervals</p>
             <h3 className="landing-card-title">Pomodoro, shaped to you</h3>
@@ -270,15 +313,17 @@ export function LandingPage() {
           </article>
         </div>
 
-        <p className="landing-prose landing-prose-close">
+        <p className="landing-prose landing-prose-close" data-reveal="0">
           Groups keep your routines. Intervals run them.
         </p>
       </section>
 
-      <section className="landing-section" data-testid="landing-about">
-        <h2 className="landing-section-title">It started with one stubborn problem</h2>
+      <section className="landing-section landing-scene" data-testid="landing-about">
+        <h2 className="landing-section-title" data-reveal="0">
+          It started with one stubborn problem
+        </h2>
 
-        <p className="landing-prose">
+        <p className="landing-prose" data-reveal="1">
           Alternating between unlike activities in a single day — a block of
           work, then a block of training, then back again. The switch is the
           part everyone is worst at. Easy to postpone, easier to forget
@@ -286,7 +331,7 @@ export function LandingPage() {
         </p>
 
         <div className="landing-cards">
-          <article className="panel panel-blue landing-card">
+          <article className="panel panel-blue landing-card" data-reveal="1">
             <SwitchingArt />
             <h3 className="landing-card-title">Built for switching</h3>
             <p>
@@ -295,7 +340,7 @@ export function LandingPage() {
             </p>
           </article>
 
-          <article className="panel panel-peach landing-card">
+          <article className="panel panel-peach landing-card" data-reveal="2">
             <SpeechArt />
             <h3 className="landing-card-title">A nudge, not a siren</h3>
             <p>
@@ -304,7 +349,7 @@ export function LandingPage() {
             </p>
           </article>
 
-          <article className="panel panel-mint landing-card">
+          <article className="panel panel-mint landing-card" data-reveal="3">
             <EverywhereArt />
             <h3 className="landing-card-title">Every part of the day</h3>
             <p>
@@ -315,16 +360,18 @@ export function LandingPage() {
         </div>
       </section>
 
-      <section className="landing-section" data-testid="landing-difference">
-        <h2 className="landing-section-title">Not a planner</h2>
+      <section className="landing-section landing-scene" data-testid="landing-difference">
+        <h2 className="landing-section-title" data-reveal="0">
+          Not a planner
+        </h2>
 
-        <p className="landing-prose">
+        <p className="landing-prose" data-reveal="1">
           There are a thousand apps for laying a day out in advance. If that is
           how you work, use one of those — they are good at it.
         </p>
 
         <div className="landing-contrast">
-          <article className="panel panel-peach landing-contrast-card">
+          <article className="panel panel-peach landing-contrast-card" data-reveal="1">
             <h3 className="landing-card-title">If you plan to the minute</h3>
             <p>
               Meditation at 14:00. Workout at 18:30. The day decided the night
@@ -333,7 +380,7 @@ export function LandingPage() {
             <p className="landing-contrast-verdict">nudgely is not for you.</p>
           </article>
 
-          <article className="panel panel-mint landing-contrast-card">
+          <article className="panel panel-mint landing-contrast-card" data-reveal="2">
             <h3 className="landing-card-title">If you decide in the moment</h3>
             <p>
               &ldquo;I want to train today, at some point.&rdquo; Then a gap
@@ -344,16 +391,18 @@ export function LandingPage() {
           </article>
         </div>
 
-        <p className="landing-prose landing-prose-close">
+        <p className="landing-prose landing-prose-close" data-reveal="0">
           nudgely does not help you plan your day. It helps you make the most of
           an idea that pops into your head.
         </p>
       </section>
 
-      <section className="landing-section" data-testid="landing-scale-section">
-        <h2 className="landing-section-title">Thirty seconds. Or ninety minutes.</h2>
+      <section className="landing-section landing-scene" data-testid="landing-scale-section">
+        <h2 className="landing-section-title" data-reveal="0">
+          Thirty seconds. Or ninety minutes.
+        </h2>
 
-        <p className="landing-prose">
+        <p className="landing-prose" data-reveal="1">
           Reminder apps start at a minute and are really built for days, because
           a calendar has no reason to count smaller. Interval timers go down to
           a second and then forget you exist the moment the session ends. The
@@ -362,8 +411,8 @@ export function LandingPage() {
         </p>
 
         <ol className="landing-scale" data-testid="landing-scale">
-          {SCALE.map((stop) => (
-            <li key={stop.interval}>
+          {SCALE.map((stop, index) => (
+            <li key={stop.interval} data-reveal={String(Math.min(index, 3))}>
               <span className="landing-scale-mark" aria-hidden="true" />
               <span className="landing-scale-interval">{stop.interval}</span>
               <span className="landing-scale-example">{stop.example}</span>
@@ -371,32 +420,34 @@ export function LandingPage() {
           ))}
         </ol>
 
-        <p className="landing-prose landing-prose-close">
+        <p className="landing-prose landing-prose-close" data-reveal="0">
           And it still does weekdays, monthly, and every third Tuesday — it just
           does not stop there.
         </p>
       </section>
 
       <section className="panel panel-white landing-library" data-testid="landing-presets">
-        <h2 className="landing-library-title">Build it once. Keep it.</h2>
-        <p>
+        <h2 className="landing-library-title" data-reveal="0">
+          Build it once. Keep it.
+        </h2>
+        <p data-reveal="1">
           The reason people delete alarms is that an uncategorised list stops
           being usable — so the work goes in the bin, and next time you build
           the same thing again from scratch.
         </p>
-        <p>
+        <p data-reveal="1">
           Folders make an alarm a preset. You know you will stretch, walk and
           breathe at some point today — you just do not know when. When the gap
           appears, open the folder and start the one that fits.
         </p>
 
-        <p className="landing-library-caption">
+        <p className="landing-library-caption" data-reveal="2">
           Three folders, the way they typically end up:
         </p>
 
         <div className="landing-folders">
-          {FOLDERS.map((folder) => (
-            <article className="landing-folder" key={folder.name}>
+          {FOLDERS.map((folder, index) => (
+            <article className="landing-folder" key={folder.name} data-reveal={String(index + 1)}>
               <h3 className="landing-folder-name">{folder.name}</h3>
               <ul>
                 {folder.presets.map((preset) => (
