@@ -76,6 +76,40 @@ const FOLDERS = [
   },
 ];
 
+/*
+ * Why nudgely: the two ideas everything else hangs off, in the owner's own
+ * examples. Groups keep a habit's alarms together; intervals run them, and the
+ * person decides how one starts, how often it repeats and when it stops.
+ * docs/positioning.md says the same at length.
+ */
+const BOOKS_GROUP = [
+  { name: 'Productivity book', detail: '10 minutes a day' },
+  { name: 'Storybook', detail: '5 minutes a day' },
+];
+
+const DIALS = [
+  { dial: 'Starts', how: 'at a time, or now' },
+  { dial: 'Repeats', how: 'every few seconds, minutes or hours' },
+  { dial: 'Ends', how: 'at a time, on a date, or after so many rings' },
+];
+
+const INTERVAL_EXAMPLES = [
+  {
+    name: 'Rest your eyes',
+    detail:
+      'Every 20 minutes from 9 to 5, it says “Look away.” Twenty seconds at something twenty feet away: the 20-20-20 rule for tired eyes.',
+  },
+  {
+    name: 'Stretch your legs',
+    detail: 'Every 30 minutes: “Stand up, and stretch your legs and calves.”',
+  },
+  {
+    name: 'After lunch',
+    detail:
+      'Start it the moment you finish eating: “Ten sit-ups,” every 45 minutes, three times, then it stops. Or one 20-minute walk, to keep the sugar spike down.',
+  },
+];
+
 /**
  * What a signed-out visitor lands on.
  *
@@ -165,6 +199,80 @@ export function LandingPage() {
         <div className="landing-art">
           <HeroArt />
         </div>
+      </section>
+
+      <section className="landing-section" data-testid="landing-why">
+        <h2 className="landing-section-title">Why nudgely</h2>
+
+        <p className="landing-prose">
+          An ordinary alarm app gives each alarm one time and one sound, in one
+          long list. nudgely is built on two ideas it leaves out.
+        </p>
+
+        <div className="landing-pillars">
+          <article className="panel panel-blue landing-pillar" data-testid="landing-pillar-groups">
+            <p className="landing-pillar-eyebrow">1 · Groups</p>
+            <h3 className="landing-card-title">Alarms that belong together, live together</h3>
+            <p className="landing-pillar-text">
+              Put the alarms for one habit in one group, and keep them for next
+              time, instead of one long list you end up clearing out.
+            </p>
+            <div className="landing-folder">
+              <h4 className="landing-folder-name">Books</h4>
+              <ul>
+                {BOOKS_GROUP.map((alarm) => (
+                  <li key={alarm.name}>
+                    <span className="landing-preset-name">{alarm.name}</span>
+                    <span className="landing-preset-detail">{alarm.detail}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <p className="landing-pillar-text">
+              The same works for anything with parts: a workout, a wind-down, a
+              study block. Switch a group&rsquo;s alarms on or off together, and the
+              rest of your day stays as it was.
+            </p>
+          </article>
+
+          <article
+            className="panel panel-peach landing-pillar"
+            data-testid="landing-pillar-intervals"
+          >
+            <p className="landing-pillar-eyebrow">2 · Intervals</p>
+            <h3 className="landing-card-title">Pomodoro, shaped to you</h3>
+            <p className="landing-pillar-text">
+              One alarm repeats as often as you need and says what you need to
+              hear, so you never set twenty alarms for one habit. You decide how
+              it starts, how often it repeats, and when it stops.
+            </p>
+            <ul className="landing-dials" aria-label="What you decide">
+              {DIALS.map((item) => (
+                <li key={item.dial}>
+                  <strong>{item.dial}</strong> {item.how}
+                </li>
+              ))}
+            </ul>
+            <div className="landing-folder">
+              <ul>
+                {INTERVAL_EXAMPLES.map((example) => (
+                  <li key={example.name}>
+                    <span className="landing-preset-name">{example.name}</span>
+                    <span className="landing-preset-detail">{example.detail}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <p className="landing-pillar-next">
+              <span className="landing-beta-tag">Coming</span>
+              Start one with your voice: say &ldquo;done eating&rdquo;, and it begins.
+            </p>
+          </article>
+        </div>
+
+        <p className="landing-prose landing-prose-close">
+          Groups keep your routines. Intervals run them.
+        </p>
       </section>
 
       <section className="landing-section" data-testid="landing-about">

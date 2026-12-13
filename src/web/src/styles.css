@@ -1295,6 +1295,78 @@ a:focus-visible {
   font-weight: 500;
 }
 
+/*
+ * Why nudgely: the two ideas, side by side where there is room and one above
+ * the other where there is not. The example cards reuse the library's folder
+ * card, so a group looks the same here as it does further down.
+ */
+.landing-pillars {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 22px;
+  margin-top: 32px;
+}
+
+.landing-pillar {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 32px 30px 36px;
+}
+
+.landing-pillar .landing-card-title {
+  margin: 0;
+}
+
+.landing-pillar-eyebrow {
+  margin: 0;
+  color: var(--land-accent-ink);
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.landing-pillar-text {
+  margin: 0;
+  color: var(--land-muted);
+  font-size: 1.02rem;
+  line-height: 1.55;
+}
+
+.landing-dials {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.landing-dials li {
+  padding: 6px 14px;
+  background: var(--land-bg);
+  border-radius: 999px;
+  color: var(--land-muted);
+  font-size: 0.9rem;
+}
+
+.landing-dials strong {
+  color: var(--land-ink);
+  font-weight: 650;
+}
+
+.landing-pillar-next {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin: 0;
+  color: var(--land-ink);
+  font-size: 0.95rem;
+  font-weight: 550;
+}
+
 .landing-contrast {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(282px, 1fr));
