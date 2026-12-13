@@ -158,11 +158,24 @@ export function LandingPage() {
           <Logo size={30} />
           <span className="landing-wordmark">nudgely</span>
         </span>
+        {/*
+          The way in stays one click away on every scene: the header is pinned,
+          so its button is there when someone is convinced halfway down,
+          without repeating a button at the end of every section.
+        */}
         <span className="landing-nav-signin">
-          <span className="landing-nav-prompt">Already part of the journey?</span>
           <Link className="button landing-button-ghost" to="/login" data-testid="landing-nav-login-link">
-            Sign in!
+            Sign in
           </Link>
+          {canRegister ? (
+            <Link
+              className="button landing-button-start"
+              to="/register"
+              data-testid="landing-nav-register-link"
+            >
+              Get started
+            </Link>
+          ) : null}
         </span>
       </nav>
 
@@ -186,7 +199,7 @@ export function LandingPage() {
                 to="/register"
                 data-testid="landing-register-link"
               >
-                Join Us Today!!
+                Start your first routine
               </Link>
             ) : (
               <Link
@@ -194,7 +207,7 @@ export function LandingPage() {
                 to="/login"
                 data-testid="landing-login-link"
               >
-                Sign in!
+                Sign in
               </Link>
             )}
           </div>
@@ -233,6 +246,9 @@ export function LandingPage() {
           >
             <p className="landing-pillar-eyebrow">1 · Groups</p>
             <h3 className="landing-card-title">Alarms that belong together, live together</h3>
+            <p className="landing-pillar-stat">
+              <strong>Built once</strong>, kept for good
+            </p>
             <p className="landing-pillar-text">
               Put the alarms for one habit in one group, and keep them for next
               time, instead of one long list you end up clearing out.
@@ -271,9 +287,8 @@ export function LandingPage() {
               </div>
             </div>
             <p className="landing-pillar-text">
-              The same works for anything with parts: a workout, a wind-down, a
-              study block. Switch a group&rsquo;s alarms on or off together, and the
-              rest of your day stays as it was.
+              Workouts, wind-downs, study blocks: switch a group&rsquo;s alarms on or
+              off together.
             </p>
           </article>
 
@@ -284,10 +299,17 @@ export function LandingPage() {
           >
             <p className="landing-pillar-eyebrow">2 · Intervals</p>
             <h3 className="landing-card-title">Pomodoro, shaped to you</h3>
+            {/*
+              25, not an estimate: 9:00 to 17:00 every 20 minutes, and the
+              engine's window includes its end (at <= end in occurrencesFor).
+            */}
+            <p className="landing-pillar-stat">
+              <strong>1 alarm</strong>, not 25
+              <span>for a nudge every 20 minutes from 9 to 5</span>
+            </p>
             <p className="landing-pillar-text">
-              One alarm repeats as often as you need and says what you need to
-              hear, so you never set twenty alarms for one habit. You decide how
-              it starts, how often it repeats, and when it stops.
+              One alarm repeats and says what you need to hear. You decide how it
+              starts, how often it repeats, and when it stops.
             </p>
             <ul className="landing-dials" aria-label="What you decide">
               {DIALS.map((item) => (
@@ -403,11 +425,9 @@ export function LandingPage() {
         </h2>
 
         <p className="landing-prose" data-reveal="1">
-          Reminder apps start at a minute and are really built for days, because
-          a calendar has no reason to count smaller. Interval timers go down to
-          a second and then forget you exist the moment the session ends. The
-          band in between is where a body actually lives, and it is the one
-          nothing covers properly.
+          Reminder apps think in days, and interval timers forget you the moment
+          a session ends. nudgely covers the band in between, where a body
+          actually lives.
         </p>
 
         <ol className="landing-scale" data-testid="landing-scale">
@@ -431,14 +451,9 @@ export function LandingPage() {
           Build it once. Keep it.
         </h2>
         <p data-reveal="1">
-          The reason people delete alarms is that an uncategorised list stops
-          being usable — so the work goes in the bin, and next time you build
-          the same thing again from scratch.
-        </p>
-        <p data-reveal="1">
-          Folders make an alarm a preset. You know you will stretch, walk and
-          breathe at some point today — you just do not know when. When the gap
-          appears, open the folder and start the one that fits.
+          A long, unsorted list of alarms gets cleared out, and next time you
+          build the same thing again. Folders make an alarm a preset: when a gap
+          appears in your day, open the folder and start the one that fits.
         </p>
 
         <p className="landing-library-caption" data-reveal="2">
