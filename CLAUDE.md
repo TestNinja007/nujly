@@ -219,6 +219,26 @@ The in-app preview browser draws no frames while its pane is not on screen,
 so nothing reveals there. This was checked in headless Chromium, through the
 test framework's Playwright, scrolling scene by scene.
 
+*Decided 13 December 2026, after a third-party UX review the owner passed on:*
+
+- **The way in is always on screen.** The pinned header carries **Get started**
+  (when sign-ups are open) beside **Sign in**, so someone convinced halfway down
+  can act without scrolling back. No button is repeated at the end of each
+  section; the header already is there.
+- **Calmer labels.** The hero's "Join Us Today!!" became **Start your first
+  routine**, and "Sign in!" lost its exclamation mark.
+- **One bold line a pillar:** **Built once**, kept for good, and **1 alarm**,
+  not 25. The 25 is exact: every 20 minutes from 9 to 5, and the repeat window
+  includes its end.
+- **Less to read.** The four densest paragraphs were cut down, keeping the
+  owner's voice.
+
+Not taken: tabs or accordions, which would undo the one-idea-a-screen layout
+chosen the same day. Set aside by the owner: the review's objection to the
+public-sandbox banner, which it made without knowing the site is a public
+demo. Still wanted, and the next step: a short demo or animation after the
+hero showing a routine being made, which the owner had already planned.
+
 ### The alarm wizard and the way home
 
 *Decided 2 December 2026, at the owner's request:*
