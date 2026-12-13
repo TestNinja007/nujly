@@ -23,34 +23,38 @@ const REPO_URL = 'https://github.com/TestNinja007/nujly';
 const SCALE = [
   {
     interval: '30 seconds',
+    name: 'Squats',
     example:
-      'Squats — thirty on, ten off, eight rounds. The voice counts you through it, so you never look at the screen.',
+      '30 seconds on, 10 off, eight rounds. Spoken cues count you through it, so you never look at the screen.',
   },
   {
     interval: '2 minutes',
+    name: 'Meditation',
     example:
-      'A cue inside a ten-minute meditation. You know where you are in it without opening your eyes.',
+      'A spoken cue every two minutes in a ten-minute meditation. You know where you are without opening your eyes.',
   },
   {
     interval: '25 minutes',
+    name: 'Pomodoro',
     example:
-      'Pomodoro, then five off, four times over — and a different sentence each time it comes back.',
+      '25 minutes of focus, five of rest, four times over, with a different message each time.',
   },
   {
     interval: '90 minutes',
-    example:
-      'Stand up and stretch, from the first hour of the working day to the last, whether or not you meant to.',
+    name: 'Workday stretches',
+    example: 'A reminder every 90 minutes through the working day to stand up and stretch.',
   },
 ];
 
 /**
- * Folders, shown as what they are actually for: three presets each, because
- * one apiece demonstrated nothing a reader could not already assume.
+ * Groups, shown as what they are actually for: three presets each, because
+ * one apiece demonstrated nothing a reader could not already assume. The page
+ * says "group", as the app does; "folder" is only the code's word for it.
  *
  * These are the shape the product is really used in — things you know you will
  * do today without knowing when, started the moment the gap appears.
  */
-const FOLDERS = [
+const GROUPS = [
   {
     name: 'Work',
     presets: [
@@ -158,25 +162,43 @@ export function LandingPage() {
           <Logo size={30} />
           <span className="landing-wordmark">nudgely</span>
         </span>
+        {/*
+          The way in stays one click away on every scene: the header is pinned,
+          so its button is there when someone is convinced halfway down,
+          without repeating a button at the end of every section.
+        */}
         <span className="landing-nav-signin">
-          <span className="landing-nav-prompt">Already part of the journey?</span>
           <Link className="button landing-button-ghost" to="/login" data-testid="landing-nav-login-link">
-            Sign in!
+            Sign in
           </Link>
+          {canRegister ? (
+            <Link
+              className="button landing-button-start"
+              to="/register"
+              data-testid="landing-nav-register-link"
+            >
+              Get started
+            </Link>
+          ) : null}
         </span>
       </nav>
 
       <section className="landing-hero panel panel-blue">
         <div className="landing-copy" data-reveal="0">
-          <h1 className="landing-headline">Plan your day out loud.</h1>
+          {/*
+            The owner's own idea, in their words: nudgely helps turn a quick,
+            inspired thought into something done, and keeps you focused while
+            you do it. "Plan your day" said the opposite of Not a planner.
+          */}
+          <h1 className="landing-headline">Turn a thought into action, out loud.</h1>
 
           <p className="landing-subhead">
-            Whatever vague idea pops into your head.
+            Whatever just popped into your head: start it now.
           </p>
 
           <p className="landing-lead" data-testid="landing-lead">
-            nudgely helps you shape it, and hold on to it. Set the structure in
-            seconds — it tells you out loud when to move.
+            nudgely gives it a structure in seconds, then talks you through it,
+            so you stay on it until it&rsquo;s done.
           </p>
 
           <div className="landing-cta">
@@ -186,7 +208,7 @@ export function LandingPage() {
                 to="/register"
                 data-testid="landing-register-link"
               >
-                Join Us Today!!
+                Start your first routine
               </Link>
             ) : (
               <Link
@@ -194,7 +216,7 @@ export function LandingPage() {
                 to="/login"
                 data-testid="landing-login-link"
               >
-                Sign in!
+                Sign in
               </Link>
             )}
           </div>
@@ -233,6 +255,9 @@ export function LandingPage() {
           >
             <p className="landing-pillar-eyebrow">1 · Groups</p>
             <h3 className="landing-card-title">Alarms that belong together, live together</h3>
+            <p className="landing-pillar-stat">
+              <strong>Built once</strong>, kept for good
+            </p>
             <p className="landing-pillar-text">
               Put the alarms for one habit in one group, and keep them for next
               time, instead of one long list you end up clearing out.
@@ -271,9 +296,8 @@ export function LandingPage() {
               </div>
             </div>
             <p className="landing-pillar-text">
-              The same works for anything with parts: a workout, a wind-down, a
-              study block. Switch a group&rsquo;s alarms on or off together, and the
-              rest of your day stays as it was.
+              Workouts, wind-downs, study blocks: switch a group&rsquo;s alarms on or
+              off together.
             </p>
           </article>
 
@@ -284,10 +308,17 @@ export function LandingPage() {
           >
             <p className="landing-pillar-eyebrow">2 · Intervals</p>
             <h3 className="landing-card-title">Pomodoro, shaped to you</h3>
+            {/*
+              25, not an estimate: 9:00 to 17:00 every 20 minutes, and the
+              engine's window includes its end (at <= end in occurrencesFor).
+            */}
+            <p className="landing-pillar-stat">
+              <strong>1 alarm</strong>, not 25
+              <span>for a nudge every 20 minutes from 9 to 5</span>
+            </p>
             <p className="landing-pillar-text">
-              One alarm repeats as often as you need and says what you need to
-              hear, so you never set twenty alarms for one habit. You decide how
-              it starts, how often it repeats, and when it stops.
+              One alarm repeats and says what you need to hear. You decide how it
+              starts, how often it repeats, and when it stops.
             </p>
             <ul className="landing-dials" aria-label="What you decide">
               {DIALS.map((item) => (
@@ -344,8 +375,9 @@ export function LandingPage() {
             <SpeechArt />
             <h3 className="landing-card-title">A nudge, not a siren</h3>
             <p>
-              Alarms speak. Give one several messages and each repeat says a
-              different one, so it stays something you hear.
+              Give an alarm several spoken messages. Each repeat says something
+              different, so your reminders stay useful instead of becoming
+              background noise.
             </p>
           </article>
 
@@ -366,8 +398,9 @@ export function LandingPage() {
         </h2>
 
         <p className="landing-prose" data-reveal="1">
-          There are a thousand apps for laying a day out in advance. If that is
-          how you work, use one of those — they are good at it.
+          Plenty of apps help you lay a day out in advance, and if that is how
+          you work, they do it well. nudgely is for the moments you can&rsquo;t
+          plan.
         </p>
 
         <div className="landing-contrast">
@@ -403,11 +436,9 @@ export function LandingPage() {
         </h2>
 
         <p className="landing-prose" data-reveal="1">
-          Reminder apps start at a minute and are really built for days, because
-          a calendar has no reason to count smaller. Interval timers go down to
-          a second and then forget you exist the moment the session ends. The
-          band in between is where a body actually lives, and it is the one
-          nothing covers properly.
+          Most reminders are built around one time of day, and interval timers
+          around a single session. nudgely brings the two together: repeating
+          prompts for things that last anywhere from seconds to hours.
         </p>
 
         <ol className="landing-scale" data-testid="landing-scale">
@@ -415,6 +446,7 @@ export function LandingPage() {
             <li key={stop.interval} data-reveal={String(Math.min(index, 3))}>
               <span className="landing-scale-mark" aria-hidden="true" />
               <span className="landing-scale-interval">{stop.interval}</span>
+              <span className="landing-scale-name">{stop.name}</span>
               <span className="landing-scale-example">{stop.example}</span>
             </li>
           ))}
@@ -431,26 +463,21 @@ export function LandingPage() {
           Build it once. Keep it.
         </h2>
         <p data-reveal="1">
-          The reason people delete alarms is that an uncategorised list stops
-          being usable — so the work goes in the bin, and next time you build
-          the same thing again from scratch.
-        </p>
-        <p data-reveal="1">
-          Folders make an alarm a preset. You know you will stretch, walk and
-          breathe at some point today — you just do not know when. When the gap
-          appears, open the folder and start the one that fits.
+          A long, unsorted list of alarms gets cleared out, and next time you
+          build the same thing again. Groups make an alarm a preset: when a gap
+          appears in your day, open the group and start the one that fits.
         </p>
 
         <p className="landing-library-caption" data-reveal="2">
-          Three folders, the way they typically end up:
+          Three groups, the way they typically end up:
         </p>
 
         <div className="landing-folders">
-          {FOLDERS.map((folder, index) => (
-            <article className="landing-folder" key={folder.name} data-reveal={String(index + 1)}>
-              <h3 className="landing-folder-name">{folder.name}</h3>
+          {GROUPS.map((group, index) => (
+            <article className="landing-folder" key={group.name} data-reveal={String(index + 1)}>
+              <h3 className="landing-folder-name">{group.name}</h3>
               <ul>
-                {folder.presets.map((preset) => (
+                {group.presets.map((preset) => (
                   <li key={preset.name}>
                     <span className="landing-preset-name">{preset.name}</span>
                     <span className="landing-preset-detail">{preset.detail}</span>
@@ -459,6 +486,36 @@ export function LandingPage() {
               </ul>
             </article>
           ))}
+        </div>
+      </section>
+
+      {/* The story's end brings back its start: a thought, and the way in. */}
+      <section className="landing-section landing-scene landing-closing" data-testid="landing-closing">
+        <h2 className="landing-section-title" data-reveal="0">
+          Prepare once. Start whenever.
+        </h2>
+        <p className="landing-prose" data-reveal="1">
+          The next time something pops into your head, it can be running in
+          seconds.
+        </p>
+        <div className="landing-cta" data-reveal="2">
+          {canRegister ? (
+            <Link
+              className="button button-primary landing-button-join"
+              to="/register"
+              data-testid="landing-closing-register-link"
+            >
+              Start your first routine
+            </Link>
+          ) : (
+            <Link
+              className="button button-primary landing-button-join"
+              to="/login"
+              data-testid="landing-closing-login-link"
+            >
+              Sign in
+            </Link>
+          )}
         </div>
       </section>
 

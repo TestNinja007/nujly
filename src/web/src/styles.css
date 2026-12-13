@@ -1184,10 +1184,22 @@ a:focus-visible {
 @media (max-width: 560px) {
   .landing-nav {
     flex-wrap: nowrap;
+    gap: 10px;
   }
 
-  .landing-nav-prompt {
-    display: none;
+  .landing-nav .landing-wordmark {
+    font-size: 1.25rem;
+  }
+
+  .landing-nav-signin {
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+
+  .landing .landing-nav-signin .button {
+    padding: 9px 14px;
+    font-size: 0.95rem;
+    white-space: nowrap;
   }
 }
 
@@ -1205,15 +1217,10 @@ a:focus-visible {
   align-items: center;
 }
 
-.landing-nav-prompt {
-  color: var(--land-muted);
-  font-size: 1rem;
-}
-
 /*
- * The only two buttons on the page: one filled, one outlined, and nothing
- * repeated further down. A second "join" at the foot of the page only makes
- * the first one look less like the thing to do.
+ * The buttons: Sign in outlined and Get started filled in the pinned header,
+ * which is always on screen, and the hero's own filled button. Nothing is
+ * repeated further down: the header already is "further down".
  */
 .landing .landing-button-ghost {
   padding: 12px 26px;
@@ -1236,6 +1243,20 @@ a:focus-visible {
   font-size: 1.15rem;
   font-weight: 650;
   text-decoration: none;
+}
+
+.landing .landing-button-start {
+  padding: 12px 24px;
+  background: var(--land-accent);
+  border-color: var(--land-accent);
+  border-radius: 999px;
+  color: var(--accent-text);
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.landing .landing-button-start:hover {
+  background: #352bab;
 }
 
 .landing .landing-button-join:hover {
@@ -1478,6 +1499,33 @@ a:focus-visible {
   text-transform: uppercase;
 }
 
+/* One bold benefit a card, readable at a glance before any of the prose. */
+.landing-pillar-stat {
+  margin: 0;
+  color: var(--land-ink);
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.landing-pillar-stat strong {
+  color: var(--land-accent-ink);
+  font-weight: 700;
+}
+
+/* The note under the number, on a line of its own. */
+.landing-pillar-stat span {
+  display: block;
+  margin-top: 4px;
+  color: var(--land-muted);
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
 .landing-pillar-text {
   margin: 0;
   color: var(--land-muted);
@@ -1659,6 +1707,8 @@ a:focus-visible {
   grid-template-columns: 14px 1fr;
   column-gap: 16px;
   row-gap: 2px;
+  /* Rows sit at the top, so stops of unequal length still line up across. */
+  align-content: start;
 }
 
 .landing-scale-mark {
@@ -1679,12 +1729,18 @@ a:focus-visible {
   background: #1f8a70;
 }
 
+/* The time first and largest, then what it is for, then how it runs. */
 .landing-scale-interval {
   grid-column: 2;
   font-family: var(--font-display);
-  font-size: 1.1rem;
-  font-weight: 650;
+  font-size: 1.4rem;
+  font-weight: 700;
   letter-spacing: -0.02em;
+}
+
+.landing-scale-name {
+  grid-column: 2;
+  font-weight: 650;
 }
 
 .landing-scale-example {
@@ -1692,6 +1748,13 @@ a:focus-visible {
   color: var(--land-muted);
   font-size: 0.97rem;
   line-height: 1.45;
+}
+
+/* The closing scene: shorter than a screen, everything centred on the way in. */
+.landing-section.landing-scene.landing-closing {
+  align-items: center;
+  min-height: 60svh;
+  text-align: center;
 }
 
 .landing-footer {
@@ -1789,6 +1852,7 @@ a:focus-visible {
   }
 
   .landing-scale-interval,
+  .landing-scale-name,
   .landing-scale-example {
     grid-column: 1;
   }

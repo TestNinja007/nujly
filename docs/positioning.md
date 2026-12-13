@@ -4,6 +4,10 @@ Written down because the product idea is sharper than the landing page
 currently says, and because the distinction below is the thing that makes this
 worth building at all.
 
+**In one line, the owner's (13 December 2026):** nudgely helps turn a quick,
+inspired thought into something done, and keeps you focused while you do it.
+The front page puts it as *Turn a thought into action, out loud.*
+
 ## Not a planner
 
 There are thousands of daily planners. They all serve the same person: someone

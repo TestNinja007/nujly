@@ -183,6 +183,11 @@ they vary by country.
 
 ### The two pillars
 
+**What it is for, in the owner's words (13 December 2026):** nudgely helps turn
+a quick, inspired thought into something done, and keeps you focused while you
+do it. It is not a planner. The front page's headline says it as "Turn a
+thought into action, out loud."
+
 *Stated by the owner on 13 December 2026, as the outline of how the app is
 meant to work, not only of what the front page says:*
 
@@ -218,6 +223,42 @@ drawings.
 The in-app preview browser draws no frames while its pane is not on screen,
 so nothing reveals there. This was checked in headless Chromium, through the
 test framework's Playwright, scrolling scene by scene.
+
+*Decided 13 December 2026, after a third-party UX review the owner passed on:*
+
+- **The way in is always on screen.** The pinned header carries **Get started**
+  (when sign-ups are open) beside **Sign in**, so someone convinced halfway down
+  can act without scrolling back. No button is repeated at the end of each
+  section; the header already is there.
+- **Calmer labels.** The hero's "Join Us Today!!" became **Start your first
+  routine**, and "Sign in!" lost its exclamation mark.
+- **One bold line a pillar:** **Built once**, kept for good, and **1 alarm**,
+  not 25. The 25 is exact: every 20 minutes from 9 to 5, and the repeat window
+  includes its end.
+- **Less to read.** The four densest paragraphs were cut down, keeping the
+  owner's voice.
+
+Not taken: tabs or accordions, which would undo the one-idea-a-screen layout
+chosen the same day. Set aside by the owner: the review's objection to the
+public-sandbox banner, which it made without knowing the site is a public
+demo. Still wanted, and the next step: a short demo or animation after the
+hero showing a routine being made, which the owner had already planned.
+
+*Decided the same day, after a second review:*
+
+- **The headline is "Turn a thought into action, out loud."**, the owner's
+  pick of four, under it "Whatever just popped into your head: start it now."
+  "Plan your day out loud." had been a placeholder, and it said the opposite
+  of Not a planner.
+- **The page says "group", never "folder",** as the app does. "Folder" is
+  only the code's word for it (the API's `/folders`, `folderId`).
+- **The order stays: the pillars come straight after the hero.** The reviewer
+  suggested moving them after the problem and Not a planner; the owner kept
+  them first.
+- The time-scale examples name their activity and say their timing outright;
+  "A nudge, not a siren" and Not a planner's opening were reworded, the latter
+  less dismissive of planners; and a closing scene, "Prepare once. Start
+  whenever.", ends the page with the way in.
 
 ### The alarm wizard and the way home
 
