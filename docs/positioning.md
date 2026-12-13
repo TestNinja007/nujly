@@ -34,6 +34,31 @@ Folders. Which sounds administrative until you see what it is actually for.
 Every second, every minute, every hour, every day, every third Tuesday — in one
 tool, with one mental model.
 
+### The same two, as the owner put them on 13 December 2026
+
+**Grouping.** The alarms for one habit live together. A *Books* group holds
+ten minutes of a productivity book and five of a storybook, every day, and the
+group is kept rather than rebuilt.
+
+**A Pomodoro you shape yourself.** One alarm repeats inside a window and says
+what to do, so nobody sets twenty alarms for one habit. Three dials decide it:
+how it **starts** (at a time, or now), how it **repeats** (every so many
+seconds, minutes or hours) and how it **ends** (at a time, on a date, or after
+so many rings). The owner's own examples:
+
+- **Eye rest:** every 20 minutes from 09:00 to 17:00, "Look away": the
+  20-20-20 rule for screen fatigue (20 seconds, something 20 feet away).
+- **Legs:** every 30 minutes, "Stand up and stretch your legs and calves."
+- **After lunch:** started the moment eating ends, "Ten sit-ups" every
+  45 minutes, three times, then stop. Or one 20-minute walk. Both are for the
+  after-meal glucose spike.
+
+The trigger is part of the idea, not a detail: the after-lunch routine starts
+*now*, when the meal ends, which is why the wizard has Now and sequences have
+Activate. Planned next: starting one by voice, "done eating", through an AI
+assistant. Also planned: a short animation on the front page explaining both
+pillars.
+
 ### What they are worth together
 
 Separately each is unremarkable. Together they solve a problem no planner app
@@ -147,6 +172,10 @@ These are where the two features multiply rather than add.
    different product from "create alarm", built on the same tables.
 
 ## What the landing page should say that it currently does not
+
+*13 December 2026:* a **Why nudgely** section now sits right under the hero
+and states both pillars in the owner's examples, so item 1 below is covered
+there as well as in "Build it once. Keep it."
 
 In rough priority:
 

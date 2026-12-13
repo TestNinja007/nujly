@@ -181,6 +181,23 @@ third-party payment provider, not store billing. So the stores' rules on what
 an app may say or link to about outside purchases apply to the mobile app, and
 they vary by country.
 
+### The two pillars
+
+*Stated by the owner on 13 December 2026, as the outline of how the app is
+meant to work, not only of what the front page says:*
+
+1. **Grouping:** the alarms for one habit live together and are kept.
+2. **A Pomodoro you shape yourself:** one alarm repeats inside a window and
+   speaks, and the person sets how it **starts** (at a time, or now), how it
+   **repeats** and how it **ends**. The trigger matters: the after-lunch
+   routine starts when the meal ends, which is what Now and a sequence's
+   Activate are for.
+
+Planned, not built: starting one by voice ("done eating") through an AI
+assistant, and a short animation on the front page. The examples and the
+reasoning are in `docs/positioning.md`; the front page's **Why nudgely**
+section says it to visitors.
+
 ### The alarm wizard and the way home
 
 *Decided 2 December 2026, at the owner's request:*
@@ -396,6 +413,14 @@ Deactivate should offer beyond stopping immediately.
 (`src/api/src/auth/verification.ts`, `passwordReset.ts`). No documented rule
 says otherwise, so it is not a defect; it should be a decision. The reasoning
 both ways is in the test that pins the current behaviour.
+
+**An alarm set to Now that ends "after N" rings N−1 times.** The count starts
+at the series' first occurrence (`occurrencesFor` in the engine), and with Now
+that is the minute of saving, already past and never rung. So "Now, every
+45 minutes, after 3" rings twice. A sequence started with Activate counts its
+rings and does the after-lunch routine as meant, so that is what to use today.
+Whether Now should count from the first ring is the owner's call. Found on
+13 December 2026, while checking the front page's example against the app.
 
 ### Running it locally
 
