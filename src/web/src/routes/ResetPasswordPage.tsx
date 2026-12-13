@@ -60,7 +60,7 @@ export function ResetPasswordPage() {
           <Logo size={44} />
           <h1 className="auth-wordmark">nudgely</h1>
         </Link>
-        <p className="auth-tagline">Alarms that actually work with you.</p>
+        <p className="auth-tagline">Turn a thought into action, out loud.</p>
       </header>
 
       <form className="card form" onSubmit={onSubmit} noValidate data-testid="reset-password-form">

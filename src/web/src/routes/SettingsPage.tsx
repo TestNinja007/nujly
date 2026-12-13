@@ -15,7 +15,7 @@ export function SettingsPage({ user }: { user: User }) {
     <main className="page" data-testid="settings-page">
       <nav aria-label="Breadcrumb" className="breadcrumb">
         <Link to="/folders" data-testid="folders-back-link">
-          Folders
+          Dashboard
         </Link>
         <span aria-hidden="true"> / </span>
         <span>Settings</span>

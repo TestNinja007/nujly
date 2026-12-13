@@ -42,7 +42,7 @@ export function AdminPage({ currentUserId }: { currentUserId: string }) {
     <main className="page" data-testid="admin-page">
       <nav aria-label="Breadcrumb" className="breadcrumb">
         <Link to="/folders" data-testid="folders-back-link">
-          Groups
+          Dashboard
         </Link>
         <span aria-hidden="true"> / </span>
         <span>Accounts</span>
@@ -127,7 +127,8 @@ export function AdminPage({ currentUserId }: { currentUserId: string }) {
                       </select>
                     </td>
                     <td data-testid="admin-user-usage">
-                      {user.folders} groups, {user.alarms} alarms
+                      {user.folders} {user.folders === 1 ? 'group' : 'groups'}, {user.alarms}{' '}
+                      {user.alarms === 1 ? 'alarm' : 'alarms'}
                     </td>
                     <td>
                       <button
