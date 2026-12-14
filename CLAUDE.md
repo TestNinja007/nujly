@@ -508,6 +508,35 @@ No test case covers dragging or the tile menu; those are the owner's to write.
 **Replaced on 17 December 2026** by "The signed-in app: a part from each
 sample", below, once that is built. Dragging goes with the tiles.
 
+### One design: the front page's
+
+*Decided 14 December 2026, the first of the UX review's next steps once
+installing was set aside:* the app takes the front page's design. Until then
+it kept its September look, blue on grey with square boxes, and signing up
+crossed from one product to another in a click.
+
+- **One set of tokens,** at the top of `styles.css`: the front page's indigo
+  `#4338ca` on its lilac ground `#f6f4fb`, with its ink, muted text and
+  hairline. The front page's own copies (`--land-*`) are gone.
+- **Corners grow with the thing:** 12 px for a field, 16 px for a tile, 22 px
+  for a card or a dialog, 36 px for a front-page panel, and a pill for every
+  button, badge and toggle.
+- **Buttons are pills,** filled indigo for the one thing to do and outlined
+  otherwise. The top bar sits on the ground; its pages show no box until the
+  pointer is on one, and the page you are on is a white pill in indigo.
+- **Fewer boxes inside boxes:** a tile is lilac inside the white card, with no
+  outline, as the front page draws a group inside its panels; an alarm turned
+  off is a dashed outline with nothing in it; tile and group menus are quiet
+  until wanted.
+- **A field's edge is 3:1** against white and against the ground
+  (`--control-border`), as WCAG 2.2 asks of a control. The old hairline was
+  about 1.4:1.
+- **Headings use the front page's display face.**
+
+The layout did not change, and on a phone the top bar still wraps to three
+rows; the phone shell is a later step. On screen the front page is as it was,
+but for its logo, which had been the app's blue.
+
 ### The signed-in app: a part from each sample
 
 *Decided 17 December 2026, the owner's choice from the layout samples
