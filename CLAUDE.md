@@ -223,8 +223,9 @@ page shows one idea a screen, and each part arrives as it is scrolled to. The
 pattern is borrowed, not the look: nudgely keeps its own words, colours and
 drawings.
 
-- Every section is a scene at least a screen tall, its heading and opening
-  words centred, and the hero fills the first screen.
+- Every section is a scene, its heading and opening words centred, and the
+  hero fills the first screen. How tall a scene is changed on 14 December;
+  see below.
 - Headings, words and cards rise into place as they scroll into view, a beat
   apart (`useReveal`, and `data-reveal="0"` to `"3"` in `LandingPage.tsx`).
   Nothing is hidden unless the script has run, and nothing moves for someone
@@ -272,6 +273,41 @@ hero showing a routine being made, which the owner had already planned.
   "A nudge, not a siren" and Not a planner's opening were reworded, the latter
   less dismissive of planners; and a closing scene, "Prepare once. Start
   whenever.", ends the page with the way in.
+
+*Decided 14 December 2026, after the owner saw the next scene show while
+reading one, wide gaps between scenes, and the page repeat itself:*
+
+- **On a computer the page rests on one scene at a time.** It snaps: each
+  scene fills the screen below the header, one scroll moves to the next, and
+  the next never shows until then. Forcing every scene to a screen's height
+  without snapping had left 300 to 565 px of empty space between two scenes
+  on a 1538 by 1127 screen, with the next heading floating in it. cluely.com,
+  measured the same day, does not snap: its sections are as tall as their
+  content, about 96 px apart.
+- **It snaps only while every scene fits on the screen** (`useSceneSnap`).
+  Firefox cannot scroll past a scene taller than the screen once the page
+  snaps, by arrow, Page Down, Space or wheel. So a short window, a narrow one
+  or large text scrolls freely, as do phones and anyone who asked for less
+  motion, with scenes as tall as their content and 96 px apart. On the
+  1280 by 720 test screen one scene is 9 px too tall, so it scrolls freely.
+- **Each pillar has a screen of its own,** Groups then Intervals, still
+  straight after the hero, with the words beside the groups or examples they
+  describe. Side by side, the two did not fit on a laptop's screen.
+- **Each idea is said once.** The time scale ("Thirty seconds. Or ninety
+  minutes.") and the library of groups ("Build it once. Keep it.") were cut:
+  they predated the pillars and said the same again, down to the examples.
+  The same 30-on, 10-off workout appeared three times and stretching three
+  times; 4-7-8 breathing and the lunch walk twice each. Not a planner's last
+  line went too, which repeated its own opening, and "pops into your head"
+  from the closing scene right after it. The Why intro no longer says "one
+  long list", which the Groups pillar says.
+
+Checked in headless Chromium, Firefox and WebKit through the framework's
+Playwright, at four screen sizes, with the arrow keys; and in Chromium with a
+mouse wheel, one notch a scene, through `chrome.gpuBenchmarking.smoothScrollBy`
+with `--enable-gpu-benchmarking`. Playwright's `mouse.wheel` and the DevTools
+wheel send trackpad-style deltas, so they cannot test a wheel: a trackpad
+scroll that travels less than half a screen springs back to its scene.
 
 ### The alarm wizard and the way home
 

@@ -181,6 +181,11 @@ These are where the two features multiply rather than add.
 and states both pillars in the owner's examples, so item 1 below is covered
 there as well as in "Build it once. Keep it."
 
+*14 December 2026:* "Build it once. Keep it." and the time scale were cut,
+because the pillars say both. Item 1 is the Groups pillar now. Item 2's
+range is said in words, in the Intervals pillar ("every few seconds, minutes
+or hours"), and no longer drawn.
+
 In rough priority:
 
 1. **The reusability story.** Build it once, keep it, open it when the moment
