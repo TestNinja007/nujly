@@ -169,12 +169,25 @@ gives:
 The common noun stays a common noun: "a nudge, not a siren" is the product's
 voice, not its name.
 
-### App first
+### App first, and the browser for computers
 
 *Decided 11 November 2026:* the mobile app is the main product. It lives in
 `nujly-mobile`, which is checked out beside this repository and is local-only
 for now. The browser app in this repository is secondary, because people
 rarely go to a website.
+
+*Decided 14 December 2026:* the browser is no longer interim. People want
+nudgely on their computers as well, and someone at a computer nearly always
+has a browser open, so the web app in this repository is the product for
+computers, beside the mobile app on phones. A desktop version comes last,
+later. People rarely go to a website, but they rarely close their browser.
+
+For the web app, that means designing for a computer as much as for a phone,
+and getting a nudge to someone who is working in another tab, or who has
+closed nudgely's. The second it cannot do today: the app says notifications
+appear "while this page is open", and it has no service worker, so no push
+and no install. The UX review of 13 December 2026 was revised the same day
+with what closing that gap takes.
 
 The app stores are for marketing, not revenue. Any money goes through a
 third-party payment provider, not store billing. So the stores' rules on what
