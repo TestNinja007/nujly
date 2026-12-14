@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../api/client';
 import type { ConflictPair } from '../api/types';
+import { instantPhrase } from '../lib/when';
 
 /**
  * R-08 collisions currently present in a folder.
@@ -57,7 +58,7 @@ export function ConflictsPanel({ folderId }: { folderId: string }) {
                 <strong>{pair.alarmAName}</strong> and <strong>{pair.alarmBName}</strong>
               </span>
               <span className="conflict-detail" data-testid="conflict-first-utc">
-                first at {pair.firstUtc}
+                first {instantPhrase(pair.firstUtc, { sayToday: true })}
               </span>
               <span className="conflict-detail" data-testid="conflict-count">
                 {pair.collisionCount} collision{pair.collisionCount === 1 ? '' : 's'} in the window

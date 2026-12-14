@@ -1,0 +1,181 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { describeRule, describeWindow } from '../api/types';
+import {
+  clock,
+  describeWeekdays,
+  instantPhrase,
+  ordinal,
+  ringClock,
+  ringParts,
+  ringPhrase,
+  setClockStyle,
+} from './when';
+
+// A Toronto browser in American English unless a test says otherwise, so the
+// results do not depend on the machine running them.
+beforeEach(() => {
+  setClockStyle({ locale: 'en-US', hourCycle: 'h12', timeZone: 'America/Toronto' });
+});
+
+/** Sunday 13 December 2026, 8 pm in Toronto. */
+const EVENING = new Date('2026-12-14T01:00:00Z');
+
+describe('clock', () => {
+  it('writes a time of day on the browser clock, keeping the leading zero', () => {
+    expect(clock('07:00')).toBe('07:00 AM');
+    expect(clock('17:05')).toBe('05:05 PM');
+    expect(clock('00:00')).toBe('12:00 AM');
+  });
+
+  it('follows a 24-hour browser', () => {
+    setClockStyle({ locale: 'en-GB', hourCycle: 'h23', timeZone: 'Europe/London' });
+    expect(clock('07:00')).toBe('07:00');
+    expect(clock('17:05')).toBe('17:05');
+  });
+
+  it('writes Canadian English as Canadians do', () => {
+    setClockStyle({ locale: 'en-CA', hourCycle: 'h12', timeZone: 'America/Toronto' });
+    expect(clock('07:00')).toBe('07:00 a.m.');
+  });
+
+  it('keeps the TC3 text: 09:15 is still in the review step', () => {
+    expect(clock('09:15')).toContain('09:15');
+  });
+
+  it('leaves anything that is not a time as it is', () => {
+    expect(clock('')).toBe('');
+    expect(clock('soon')).toBe('soon');
+  });
+});
+
+describe('a ring', () => {
+  it('reads as a day and a time on the alarm clock', () => {
+    expect(ringParts('2026-12-14T07:00:00-05:00', { now: EVENING })).toEqual({
+      day: 'Mon, Dec 14',
+      time: '07:00 AM',
+      zone: null,
+    });
+  });
+
+  it('says today, tomorrow and yesterday when asked', () => {
+    expect(ringPhrase('2026-12-13T21:30:00-05:00', undefined, EVENING)).toBe('today at 09:30 PM');
+    expect(ringPhrase('2026-12-14T06:01:00-05:00', undefined, EVENING)).toBe(
+      'tomorrow at 06:01 AM',
+    );
+    expect(ringPhrase('2026-12-12T06:01:00-05:00', undefined, EVENING)).toBe(
+      'yesterday at 06:01 AM',
+    );
+    expect(ringPhrase('2026-12-21T06:01:00-05:00', undefined, EVENING)).toBe(
+      'Mon, Dec 21 at 06:01 AM',
+    );
+  });
+
+  it('gives the year only when it is not this one', () => {
+    expect(ringParts('2027-01-04T09:15:00-05:00', { now: EVENING })?.day).toBe('Mon, Jan 4, 2027');
+  });
+
+  it('says whose clock it is when it is not this device', () => {
+    expect(
+      ringParts('2026-12-14T09:15:00+00:00', { timeZone: 'Europe/London', now: EVENING })?.zone,
+    ).toBe('London time');
+    expect(ringParts('2026-12-14T09:15:00+05:30', { now: EVENING })?.zone).toBe('UTC+5:30');
+    expect(ringParts('2026-12-14T09:15:00Z', { now: EVENING })?.zone).toBe('UTC');
+    expect(
+      ringParts('2026-12-14T09:15:00-03:00', {
+        timeZone: 'America/Argentina/Buenos_Aires',
+        now: EVENING,
+      })?.zone,
+    ).toBe('Buenos Aires time');
+  });
+
+  it('says nothing about a zone whose clock agrees with this one', () => {
+    expect(ringParts('2026-12-14T07:00:00-05:00', { timeZone: 'America/New_York' })?.zone).toBe(
+      null,
+    );
+  });
+
+  it('counts the day in the alarm zone, not on this device', () => {
+    // 8 pm on the 13th in Toronto is already 1 am on the 14th in London.
+    expect(ringPhrase('2026-12-14T09:15:00+00:00', 'Europe/London', EVENING)).toBe(
+      'today at 09:15 AM (London time)',
+    );
+  });
+
+  it('agrees with this device through the repeated hour (R-07)', () => {
+    // The first 01:30 of 1 November 2026 in Toronto, at the earlier offset.
+    expect(ringParts('2026-11-01T01:30:00-04:00', { timeZone: 'America/Toronto' })?.zone).toBe(
+      null,
+    );
+  });
+
+  it('gives a notification its time alone', () => {
+    expect(ringClock('2026-12-14T07:00:00-05:00')).toBe('07:00 AM');
+  });
+
+  it('leaves a value it cannot read as it is', () => {
+    expect(ringPhrase('not a time')).toBe('not a time');
+  });
+});
+
+describe('an instant on this device', () => {
+  it('is the time alone today, unless asked', () => {
+    expect(instantPhrase('2026-12-14T00:14:00Z', { now: EVENING })).toBe('07:14 PM');
+    expect(instantPhrase('2026-12-14T00:14:00Z', { now: EVENING, sayToday: true })).toBe(
+      'today at 07:14 PM',
+    );
+  });
+
+  it('says which day otherwise', () => {
+    expect(instantPhrase('2026-12-14T06:00:00Z', { now: EVENING })).toBe('tomorrow at 01:00 AM');
+  });
+});
+
+describe('repeats', () => {
+  it('writes weekdays as people do, in week order', () => {
+    expect(describeWeekdays(['FR', 'MO', 'WE'])).toBe('Mon, Wed, Fri');
+    expect(describeWeekdays(['MO', 'TU', 'WE', 'TH', 'FR'])).toBe('Weekdays');
+    expect(describeWeekdays(['SU', 'SA'])).toBe('Weekends');
+    expect(describeWeekdays(['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'])).toBe('Every day');
+    expect(describeWeekdays(['TU'])).toBe('Every Tuesday');
+  });
+
+  it('writes every rule in words', () => {
+    expect(describeRule({ type: 'weekly', byWeekday: ['MO', 'WE', 'FR'] })).toBe('Mon, Wed, Fri');
+    expect(describeRule({ type: 'monthly_day', dayOfMonth: 22 })).toBe('Monthly on the 22nd');
+    expect(describeRule({ type: 'monthly_nth', nth: 2, weekday: 'TU' })).toBe(
+      'Monthly on the second Tuesday',
+    );
+    expect(describeRule({ type: 'monthly_nth', nth: -1, weekday: 'FR' })).toBe(
+      'Monthly on the last Friday',
+    );
+    expect(describeRule({ type: 'interval', every: 1, unit: 'weeks' })).toBe('Every week');
+    expect(describeRule({ type: 'interval', every: 3, unit: 'days' })).toBe('Every 3 days');
+  });
+
+  it('writes the window on the same clock', () => {
+    expect(
+      describeWindow({
+        timeOfDay: '09:00',
+        endTimeOfDay: '17:00',
+        repeatEvery: 20,
+        repeatUnit: 'minutes',
+      }),
+    ).toBe('every 20 minutes from 09:00 AM to 05:00 PM');
+  });
+
+  it('puts the right ending on a number', () => {
+    expect([1, 2, 3, 4, 11, 12, 13, 21, 22, 23, 31].map(ordinal)).toEqual([
+      '1st',
+      '2nd',
+      '3rd',
+      '4th',
+      '11th',
+      '12th',
+      '13th',
+      '21st',
+      '22nd',
+      '23rd',
+      '31st',
+    ]);
+  });
+});

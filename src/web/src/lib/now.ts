@@ -48,3 +48,24 @@ export function dateAt(instant: Date, timeZone: string): string {
   const parts = partsAt(instant, timeZone);
   return `${parts.year}-${parts.month}-${parts.day}`;
 }
+
+/** A reading of a wall clock, as numbers; `month` counts from 1. */
+export interface WallClock {
+  year: number;
+  month: number;
+  day: number;
+  hour: number;
+  minute: number;
+}
+
+/** The wall clock at that instant, in that zone; this device's when none is given. */
+export function wallClockAt(instant: Date, timeZone = ''): WallClock {
+  const parts = partsAt(instant, timeZone);
+  return {
+    year: Number(parts.year),
+    month: Number(parts.month),
+    day: Number(parts.day),
+    hour: Number(parts.hour),
+    minute: Number(parts.minute),
+  };
+}
