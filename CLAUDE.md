@@ -189,6 +189,9 @@ appear "while this page is open", and it has no service worker, so no push
 and no install. The UX review of 13 December 2026 was revised the same day
 with what closing that gap takes.
 
+*Decided later the same day:* making the web app installable waits until the
+app has finished being developed. The review had put it next.
+
 The app stores are for marketing, not revenue. Any money goes through a
 third-party payment provider, not store billing. So the stores' rules on what
 an app may say or link to about outside purchases apply to the mobile app, and
