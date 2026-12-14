@@ -358,6 +358,24 @@ body {
   color: var(--muted);
 }
 
+/*
+ * Checkboxes and radios at 20px rather than the browser's 13px: WCAG 2.2
+ * passed the small ones only through its spacing exception, and they were
+ * hard to hit with a thumb. Listed with .field so that rule's full width and
+ * padding, meant for text fields, do not reach them.
+ */
+input[type='checkbox'],
+input[type='radio'],
+.field input[type='checkbox'],
+.field input[type='radio'] {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--accent);
+}
+
 .field input,
 .field select {
   /*
@@ -485,11 +503,21 @@ a:focus-visible {
   padding: 8px 14px;
   font: inherit;
   color: inherit;
+  /* A link dressed as a button reads as a button, not as underlined text. */
+  text-decoration: none;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   cursor: pointer;
   transition: background-color 150ms ease;
+}
+
+/* The page you are on, in the top bar: the top bar said nothing about it. */
+.topbar .button[aria-current='page'] {
+  color: var(--accent);
+  font-weight: 600;
+  background: color-mix(in srgb, var(--accent) 8%, var(--surface));
+  border-color: var(--accent);
 }
 
 .button:hover:not(:disabled) {
@@ -998,8 +1026,11 @@ a:focus-visible {
 
 .radio-row {
   display: flex;
-  gap: 6px;
+  gap: 8px;
   align-items: center;
+  /* The whole label is the target, so give it room. */
+  min-height: 2.25rem;
+  cursor: pointer;
 }
 
 .field-hint {
@@ -1789,6 +1820,13 @@ a:focus-visible {
   font-size: 0.95rem;
 }
 
+/* 18px-tall links were hard to hit on a phone; padding makes them 30px. */
+.landing-footer-note a {
+  display: inline-block;
+  padding-block: 6px;
+}
+
+
 @media (min-width: 900px) {
   .landing {
     padding-bottom: 88px;
@@ -1885,6 +1923,69 @@ a:focus-visible {
  * phone. The number down the left is the position in the chain, which is the
  * one thing a person needs to see at a glance when the labels are similar.
  */
+/*
+ * The sequences page's cards. The list had no rules at all, so each card hung
+ * off a bullet point, indented, with its buttons wherever they fell.
+ */
+.card-list {
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card-list > .card {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.card-main {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.card-main h2 {
+  margin: 0 0 4px;
+  font-size: 1.25rem;
+}
+
+.card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* The empty sequences page's examples, side by side where they fit. */
+.template-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
+  gap: var(--gutter);
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.template-card {
+  /* The grid spaces them; a card's own margin would double it. */
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+.template-card .field-hint {
+  flex: 1;
+  margin: 0;
+}
+
+.template-name {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
 .sequence-step-row {
   display: flex;
   flex-wrap: wrap;
