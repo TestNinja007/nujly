@@ -36,7 +36,7 @@ export function DeleteAccount() {
         Delete account
       </h2>
       <p className="empty-state" data-testid="delete-account-warning">
-        This removes your account, every folder and every alarm in it. It cannot be
+        This removes your account, every group and every alarm in it. It cannot be
         undone, and there is no way to recover the data afterwards.
       </p>
 
