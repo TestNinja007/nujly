@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
+import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { ApiError, api } from './api/client';
 import type { Session } from './api/types';
 import { DemoBanner } from './components/DemoBanner';
@@ -57,20 +57,21 @@ function TopBar({ session }: { session: Session }) {
       </Link>
       <div className="topbar-user">
         <span data-testid="topbar-user-name">{session.user.name}</span>
-        <Link className="button" to="/folders" data-testid="dashboard-link">
+        {/* NavLink marks the page you are on with aria-current="page". */}
+        <NavLink className="button" to="/folders" data-testid="dashboard-link">
           Dashboard
-        </Link>
+        </NavLink>
         {session.user.role === 'admin' ? (
-          <Link className="button" to="/admin" data-testid="admin-link">
+          <NavLink className="button" to="/admin" data-testid="admin-link">
             Accounts
-          </Link>
+          </NavLink>
         ) : null}
-        <Link className="button" to="/sequences" data-testid="sequences-link">
+        <NavLink className="button" to="/sequences" data-testid="sequences-link">
           Configuration
-        </Link>
-        <Link className="button" to="/settings" data-testid="settings-link">
+        </NavLink>
+        <NavLink className="button" to="/settings" data-testid="settings-link">
           Settings
-        </Link>
+        </NavLink>
         <button
           type="button"
           className="button"

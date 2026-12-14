@@ -23,6 +23,75 @@ interface DraftStep {
 
 const BLANK_STEP: DraftStep = { kind: 'action', label: '', duration: '30', speechText: '' };
 
+interface Template {
+  name: string;
+  /** Its timing, said outright, as the front page's examples are. */
+  summary: string;
+  repeatMode: RepeatMode;
+  repeatMinutes?: number;
+  repeatCount?: number;
+  closingText?: string;
+  steps: DraftStep[];
+}
+
+const say = (label: string, seconds: number, speechText = label): DraftStep => ({
+  kind: 'action',
+  label,
+  duration: String(seconds),
+  speechText,
+});
+const pause = (label: string, seconds: number): DraftStep => ({
+  kind: 'pause',
+  label,
+  duration: String(seconds),
+  speechText: '',
+});
+
+/**
+ * Starting points for an empty page, from the owner's own examples: the two
+ * sequences in CLAUDE.md, and the eye-rest and after-lunch routines on the
+ * front page and in docs/positioning.md. Each keeps within the basic tier's
+ * five steps. Choosing one fills the form; nothing is saved until Create.
+ */
+const TEMPLATES: Template[] = [
+  {
+    name: 'Morning stretch',
+    summary: 'Back and hips for 30 seconds each, then legs for 5, with 10-second pauses. One pass.',
+    repeatMode: 'once',
+    steps: [
+      say('Back stretch', 30),
+      pause('Pause', 10),
+      say('Hip stretch', 30),
+      pause('Pause', 10),
+      say('Leg stretch', 5),
+    ],
+  },
+  {
+    name: 'Stand up',
+    summary:
+      '“Stand up” now and every 45 minutes for eight hours, and “Now go back to work” a minute later.',
+    repeatMode: 'duration',
+    repeatMinutes: 480,
+    closingText: 'You’re done for the day',
+    steps: [say('Stand up', 60), say('Back to work', 2640, 'Now go back to work')],
+  },
+  {
+    name: 'Eye rest, 20-20-20',
+    summary:
+      '“Look away” every 20 minutes for eight hours: 20 seconds at something 20 feet away.',
+    repeatMode: 'duration',
+    repeatMinutes: 480,
+    steps: [pause('Screen time', 1180), say('Look away', 20)],
+  },
+  {
+    name: 'After lunch',
+    summary: 'Start it when you finish eating: “Ten sit-ups”, three times, 45 minutes apart.',
+    repeatMode: 'count',
+    repeatCount: 3,
+    steps: [say('Ten sit-ups', 60), pause('Rest', 2640)],
+  },
+];
+
 /** Seconds as something a person reads: 2700 is "45m", not 2700. */
 function readable(seconds: number): string {
   if (seconds < 60) return `${seconds}s`;
@@ -61,6 +130,24 @@ export function SequencesPage() {
   const [closingText, setClosingText] = useState('');
   const [steps, setSteps] = useState<DraftStep[]>([{ ...BLANK_STEP }]);
   const [problem, setProblem] = useState<string | undefined>();
+
+  /** Fills the form from a template and opens it; the person still presses Create. */
+  function applyTemplate(template: Template) {
+    setName(template.name);
+    setRepeatMode(template.repeatMode);
+    if (template.repeatMinutes) setRepeatMinutes(String(template.repeatMinutes));
+    if (template.repeatCount) setRepeatCount(String(template.repeatCount));
+    setClosingText(template.closingText ?? '');
+    setSteps(template.steps.map((step) => ({ ...step })));
+    setProblem(undefined);
+    setOpen(true);
+    // The form appears above the templates; take the person to it.
+    requestAnimationFrame(() => {
+      const field = document.getElementById('sequence-name');
+      field?.scrollIntoView({ block: 'center' });
+      field?.focus({ preventScroll: true });
+    });
+  }
 
   const invalidate = () => {
     void queryClient.invalidateQueries({ queryKey: ['sequences'] });
@@ -348,10 +435,36 @@ export function SequencesPage() {
       {sequences.isPending ? <p>Loading…</p> : null}
 
       {!sequences.isPending && items.length === 0 ? (
-        <p className="empty" data-testid="sequences-empty">
-          No sequences yet. A sequence is a chain of steps — a stretch routine, or a
-          reminder to stand up every so often — that runs when you start it.
-        </p>
+        <section
+          className="sequence-templates"
+          aria-labelledby="sequence-templates-heading"
+          data-testid="sequence-templates"
+        >
+          <p className="empty" data-testid="sequences-empty">
+            No sequences yet. Start from one of these, and change anything before you create
+            it.
+          </p>
+          <h2 id="sequence-templates-heading" className="visually-hidden">
+            Examples to start from
+          </h2>
+          <ul className="template-grid">
+            {TEMPLATES.map((template) => (
+              <li key={template.name} className="card template-card" data-testid="sequence-template">
+                <h3 className="template-name">{template.name}</h3>
+                <p className="field-hint">{template.summary}</p>
+                <button
+                  type="button"
+                  className="button"
+                  onClick={() => applyTemplate(template)}
+                  aria-label={`Use this: ${template.name}`}
+                  data-testid="sequence-template-button"
+                >
+                  Use this
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
       ) : null}
 
       <ul className="card-list" data-testid="sequence-list">
