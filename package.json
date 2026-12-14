@@ -18,7 +18,7 @@
     "dev:web": "npm run dev --workspace @nujly/web",
     "migrate": "npm run migrate --workspace @nujly/api",
     "seed": "npm run seed --workspace @nujly/api",
-    "test": "npm run test --workspace @nujly/api && npm run test --workspace @nujly/speech",
+    "test": "npm run test --workspace @nujly/api && npm run test --workspace @nujly/speech && npm run test --workspace @nujly/web",
     "typecheck": "npm run typecheck --workspace @nujly/api && npm run typecheck --workspace @nujly/web && npm run typecheck --workspace @nujly/speech",
     "lint": "npm run lint --workspace @nujly/api && npm run lint --workspace @nujly/web && npm run lint --workspace @nujly/speech",
     "docs:seed": "tsx scripts/generate-seed-doc.ts",

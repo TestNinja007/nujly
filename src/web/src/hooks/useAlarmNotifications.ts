@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { api } from '../api/client';
 import { say, stopSaying } from '../lib/audioSpeech';
 import { speechFor } from '../lib/speechTemplate';
+import { ringClock } from '../lib/when';
 import type { UpcomingList, UpcomingOccurrence, UpcomingStep } from '../api/types';
 
 /**
@@ -184,9 +185,11 @@ export function useAlarmNotifications() {
 
     try {
       const notification = new Notification(occurrence.alarmName, {
+        // The time on the alarm's own clock, and the group if it has one: an
+        // alarm in no group used to read "null — 2026-12-14T07:00:00-05:00".
         body: occurrence.note
-          ? `${occurrence.note}\n${occurrence.local}`
-          : `${occurrence.folderName} — ${occurrence.local}`,
+          ? `${occurrence.note}\n${ringClock(occurrence.local)}`
+          : [occurrence.folderName, ringClock(occurrence.local)].filter(Boolean).join(' · '),
         // Replaces rather than stacks if the same alarm somehow fires twice.
         tag: key,
       });

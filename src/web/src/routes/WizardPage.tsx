@@ -21,6 +21,7 @@ import {
 import { say } from '../lib/audioSpeech';
 import { speechFor } from '../lib/speechTemplate';
 import { OccurrencePreview } from '../components/OccurrencePreview';
+import { clock, weekdayName } from '../lib/when';
 import { useToast } from '../components/Toaster';
 import { dateAt, timeOfDayAt } from '../lib/now';
 
@@ -432,7 +433,7 @@ export function WizardPage({ mode }: { mode: 'create' | 'edit' }) {
               </label>
               <p className="field-hint">
                 For something you need once. It disappears after its last
-                occurrence rather than sitting in the list waiting to be tidied up.
+                ring rather than sitting in the list waiting to be tidied up.
               </p>
             </div>
 
@@ -710,7 +711,7 @@ export function WizardPage({ mode }: { mode: 'create' | 'edit' }) {
                     onChange={() => update({ endMode: value })}
                     data-testid={`alarm-end-mode-${value}-radio`}
                   />
-                  {value === 'never' ? 'Never' : value === 'date' ? 'On a date' : 'After a number of occurrences'}
+                  {value === 'never' ? 'Never' : value === 'date' ? 'On a date' : 'After a number of rings'}
                 </label>
               ))}
             </fieldset>
@@ -757,7 +758,7 @@ export function WizardPage({ mode }: { mode: 'create' | 'edit' }) {
 
             {form.endMode === 'count' ? (
               <div className="field">
-                <label htmlFor="alarm-end-count">Number of occurrences</label>
+                <label htmlFor="alarm-end-count">Number of rings</label>
                 <input
                   id="alarm-end-count"
                   type="number"
@@ -791,7 +792,7 @@ export function WizardPage({ mode }: { mode: 'create' | 'edit' }) {
               <dd data-testid="review-name">{form.name || '—'}</dd>
               <dt>Time</dt>
               <dd data-testid="review-time">
-                {timing.timeOfDay} {form.timezone}
+                {clock(timing.timeOfDay)} {form.timezone}
                 {form.timeMode === 'now' ? ' (now, set when you save)' : ''}
               </dd>
               <dt>Starts</dt>
@@ -802,7 +803,7 @@ export function WizardPage({ mode }: { mode: 'create' | 'edit' }) {
                   ? 'Never'
                   : form.endMode === 'date'
                     ? form.endDate || '—'
-                    : `After ${form.endAfterOccurrences || '—'} occurrences`}
+                    : `After ${form.endAfterOccurrences || '—'} rings`}
               </dd>
               {form.speechText.trim() ? (
                 <>
@@ -818,8 +819,8 @@ export function WizardPage({ mode }: { mode: 'create' | 'edit' }) {
                 <>
                   <dt>During the day</dt>
                   <dd data-testid="review-window">
-                    every {form.repeatEvery} {form.repeatUnit} from {timing.timeOfDay} to{' '}
-                    {form.endTimeOfDay}
+                    every {form.repeatEvery} {form.repeatUnit} from {clock(timing.timeOfDay)} to{' '}
+                    {clock(form.endTimeOfDay)}
                   </dd>
                 </>
               ) : null}
@@ -1097,7 +1098,7 @@ function RepetitionStep({
                 }
                 data-testid={`alarm-weekday-${day.toLowerCase()}-checkbox`}
               />
-              {day}
+              {weekdayName(day)}
             </label>
           ))}
           {error?.fieldError('byWeekday') ?? error?.fieldError('rule.byWeekday') ? (

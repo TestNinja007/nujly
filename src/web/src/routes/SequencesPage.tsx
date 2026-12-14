@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError } from '../api/client';
 import type { RepeatMode, Sequence, SequenceList, StepKind } from '../api/types';
+import { instantPhrase } from '../lib/when';
 
 /**
  * Alarm configuration: sequences.
@@ -37,12 +38,9 @@ function RunningFor({ sequence }: { sequence: Sequence }) {
   const run = sequence.activeRun;
   if (!run) return null;
 
-  const started = new Date(run.startedAt);
-  const ends = new Date(run.endsAt);
-
   return (
     <p className="field-hint" data-testid="sequence-run-state">
-      Running since {started.toLocaleTimeString()}, until {ends.toLocaleTimeString()}.
+      Running since {instantPhrase(run.startedAt)}, until {instantPhrase(run.endsAt)}.
     </p>
   );
 }

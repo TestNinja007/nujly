@@ -1,3 +1,5 @@
+import { clock, describeWeekdays, ordinal, weekdayName } from '../lib/when';
+
 export type Weekday = 'MO' | 'TU' | 'WE' | 'TH' | 'FR' | 'SA' | 'SU';
 
 export type Rule =
@@ -125,7 +127,6 @@ export function alarmMoveBody(alarm: Alarm, folderId: string | null) {
 
 export type AlarmSort = 'name' | 'created' | 'next';
 
-/** Renders a rule as the short phrase shown in the list's Repeats column. */
 /** The within-day window, as a phrase to sit alongside the rule. */
 export function describeWindow(alarm: {
   timeOfDay: string;
@@ -138,9 +139,10 @@ export function describeWindow(alarm: {
 }): string | undefined {
   if (!alarm.endTimeOfDay || !alarm.repeatEvery || !alarm.repeatUnit) return undefined;
   const unit = alarm.repeatEvery === 1 ? alarm.repeatUnit.replace(/s$/, '') : alarm.repeatUnit;
-  return `every ${alarm.repeatEvery} ${unit} from ${alarm.timeOfDay} to ${alarm.endTimeOfDay}`;
+  return `every ${alarm.repeatEvery} ${unit} from ${clock(alarm.timeOfDay)} to ${clock(alarm.endTimeOfDay)}`;
 }
 
+/** A rule as people say it, for the Repeats column, the tiles and the wizard's review. */
 export function describeRule(rule: Rule): string {
   switch (rule.type) {
     case 'once':
@@ -148,16 +150,18 @@ export function describeRule(rule: Rule): string {
     case 'daily':
       return 'Every day';
     case 'weekly':
-      return `Weekly on ${rule.byWeekday.join(', ')}`;
+      return describeWeekdays(rule.byWeekday);
     case 'monthly_day':
-      return `Monthly on day ${rule.dayOfMonth}`;
+      return `Monthly on the ${ordinal(rule.dayOfMonth)}`;
     case 'monthly_nth': {
       const position =
-        rule.nth === -1 ? 'last' : (['', '1st', '2nd', '3rd', '4th'][rule.nth] ?? `${rule.nth}`);
-      return `Monthly on the ${position} ${rule.weekday}`;
+        rule.nth === -1 ? 'last' : (['first', 'second', 'third', 'fourth'][rule.nth - 1] ?? ordinal(rule.nth));
+      return `Monthly on the ${position} ${weekdayName(rule.weekday, 'long')}`;
     }
-    case 'interval':
-      return `Every ${rule.every} ${rule.every === 1 ? rule.unit.replace(/s$/, '') : rule.unit}`;
+    case 'interval': {
+      const unit = rule.unit.replace(/s$/, '');
+      return rule.every === 1 ? `Every ${unit}` : `Every ${rule.every} ${rule.unit}`;
+    }
   }
 }
 

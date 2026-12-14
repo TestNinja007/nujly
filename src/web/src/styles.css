@@ -1045,10 +1045,20 @@ a:focus-visible {
   border-bottom: 0;
 }
 
-.occurrence-utc,
 .conflict-detail {
   color: var(--muted);
   font-size: 0.9rem;
+}
+
+/* A day and a time, in columns, so the times line up down the list. */
+.occurrence-when {
+  display: grid;
+  grid-template-columns: minmax(9em, max-content) auto;
+  gap: 16px;
+}
+
+.occurrence-time {
+  font-variant-numeric: tabular-nums;
 }
 
 /* Responsive from 360px upward ------------------------------------------- */

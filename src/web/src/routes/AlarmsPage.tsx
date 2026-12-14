@@ -18,12 +18,16 @@ import { ConflictsPanel } from '../components/ConflictsPanel';
 import { OccurrencePreview } from '../components/OccurrencePreview';
 import { useToast } from '../components/Toaster';
 import { useDebouncedValue } from '../hooks/useDebouncedValue';
+import { clock, instantPhrase, ringPhrase } from '../lib/when';
 
 const SORT_OPTIONS: { value: AlarmSort; label: string }[] = [
   { value: 'name', label: 'Name' },
   { value: 'created', label: 'Created' },
-  { value: 'next', label: 'Next occurrence' },
+  { value: 'next', label: 'Next ring' },
 ];
+
+/** "1 alarm", "2 alarms". */
+const plural = (count: number, noun: string) => `${count} ${noun}${count === 1 ? '' : 's'}`;
 
 /** A-08: these controls only exist once a folder holds two or more alarms. */
 const MULTI_ALARM_THRESHOLD = 2;
@@ -224,7 +228,8 @@ export function AlarmsPage() {
 
       {resumableDraft ? (
         <p className="alert alert-info" data-testid="draft-resume-banner">
-          You have an unfinished alarm, last edited {new Date(resumableDraft.updatedAt).toLocaleString()}.{' '}
+          You have an unfinished alarm, last edited{' '}
+          {instantPhrase(resumableDraft.updatedAt, { sayToday: true })}.{' '}
           <Link to={`/folders/${folderId}/alarms/new`} data-testid="draft-resume-link">
             Resume it
           </Link>
@@ -235,13 +240,16 @@ export function AlarmsPage() {
       {/* The summary is a folder endpoint; the unfiled bucket is not a folder. */}
       {unfiled ? null : (
       <section className="summary-strip" data-testid="folder-summary">
-        <span data-testid="summary-alarm-count">{summary.data?.alarmCount ?? 0} alarms</span>
+        <span data-testid="summary-alarm-count">{plural(summary.data?.alarmCount ?? 0, 'alarm')}</span>
         <span data-testid="summary-enabled-count">{summary.data?.enabledCount ?? 0} enabled</span>
         <span data-testid="summary-next-7-days">
-          {summary.data?.occurrencesNext7Days ?? 0} occurrences in the next 7 days
+          {plural(summary.data?.occurrencesNext7Days ?? 0, 'ring')} in the next 7 days
         </span>
         <span data-testid="summary-next-occurrence">
-          next: {summary.data?.nextOccurrence?.local ?? 'none'}
+          Next:{' '}
+          {summary.data?.nextOccurrence
+            ? ringPhrase(summary.data.nextOccurrence.local)
+            : 'nothing due'}
         </span>
       </section>
       )}
@@ -361,7 +369,7 @@ export function AlarmsPage() {
                   <th scope="row" data-testid="alarm-name-cell">
                     {alarm.name}
                   </th>
-                  <td data-testid="alarm-time-cell">{alarm.timeOfDay}</td>
+                  <td data-testid="alarm-time-cell">{clock(alarm.timeOfDay)}</td>
                   <td data-testid="alarm-timezone-cell">{alarm.timezone}</td>
                   <td data-testid="alarm-rule-cell">
                     {describeRule(alarm.rule)}
@@ -389,7 +397,7 @@ export function AlarmsPage() {
                       type="button"
                       className="button"
                       onClick={() => setPreviewFor(alarm)}
-                      aria-label={`Preview occurrences of ${alarm.name}`}
+                      aria-label={`Preview when ${alarm.name} rings`}
                       data-testid="alarm-preview-button"
                     >
                       Preview
@@ -422,7 +430,8 @@ export function AlarmsPage() {
       {previewFor ? (
         <OccurrencePreview
           alarmId={previewFor.id}
-          heading={`Next occurrences of ${previewFor.name}`}
+          timeZone={previewFor.timezone}
+          heading={`When ${previewFor.name} rings next`}
         />
       ) : null}
 

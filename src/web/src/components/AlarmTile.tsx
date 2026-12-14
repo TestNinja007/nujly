@@ -1,6 +1,7 @@
 import type { DragEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { describeRule, describeWindow, type Alarm } from '../api/types';
+import { clock } from '../lib/when';
 import { RowMenu, type RowMenuItem } from './RowMenu';
 
 /** What a dragged tile carries, so a drop can tell an alarm from anything else. */
@@ -8,7 +9,7 @@ export const ALARM_DRAG_TYPE = 'application/x-nudgely-alarm';
 
 /** Time and recurrence in one line, for a tile that has no room for a table. */
 export function scheduleLine(alarm: Alarm): string {
-  return `${alarm.timeOfDay} · ${describeRule(alarm.rule)}`;
+  return `${clock(alarm.timeOfDay)} · ${describeRule(alarm.rule)}`;
 }
 
 /**

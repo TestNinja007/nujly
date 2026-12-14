@@ -1,4 +1,5 @@
 import { useNotifications } from './NotificationProvider';
+import { ringPhrase } from '../lib/when';
 
 /**
  * The controls for desktop notifications, plus enough visible state that a test
@@ -37,8 +38,8 @@ export function NotificationSettings() {
 
       {notifications.nextOccurrence ? (
         <p className="empty-state" data-testid="notification-next-occurrence">
-          Next: <strong>{notifications.nextOccurrence.alarmName}</strong> at{' '}
-          {notifications.nextOccurrence.local}
+          Next: <strong>{notifications.nextOccurrence.alarmName}</strong>,{' '}
+          {ringPhrase(notifications.nextOccurrence.local, notifications.nextOccurrence.timezone)}
         </p>
       ) : null}
 
