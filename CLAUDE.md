@@ -201,8 +201,9 @@ they vary by country.
 
 **What it is for, in the owner's words (13 December 2026):** nudgely helps turn
 a quick, inspired thought into something done, and keeps you focused while you
-do it. It is not a planner. The front page's headline says it as "Turn a
-thought into action, out loud."
+do it. It is not a planner. The front page's headline said it as "Turn a
+thought into action, out loud." until 17 December 2026; see "The headline:
+gentle nudges".
 
 *Stated by the owner on 13 December 2026, as the outline of how the app is
 meant to work, not only of what the front page says:*
@@ -233,8 +234,9 @@ drawings.
   apart (`useReveal`, and `data-reveal="0"` to `"3"` in `LandingPage.tsx`).
   Nothing is hidden unless the script has run, and nothing moves for someone
   who asked their system for less motion.
-- The Groups pillar shows layers: the Books group in front of two more, which
-  fan out as it arrives.
+- The Groups pillar shows a deck of groups, two blank cards fanned out behind
+  the one on top as it arrives, which turns like flash cards; see "The Groups
+  pillar: a deck of flash cards".
 - The header is pinned, and one row on a phone.
 
 The in-app preview browser draws no frames while its pane is not on screen,
@@ -268,7 +270,8 @@ seconds" below. The animation is still to come.
 - **The headline is "Turn a thought into action, out loud."**, the owner's
   pick of four, under it "Whatever just popped into your head: start it now."
   "Plan your day out loud." had been a placeholder, and it said the opposite
-  of Not a planner.
+  of Not a planner. Replaced on 17 December 2026; see "The headline: gentle
+  nudges".
 - **The page says "group", never "folder",** as the app does. "Folder" is
   only the code's word for it (the API's `/folders`, `folderId`).
 - **The order stays: the pillars come straight after the hero.** The reviewer
@@ -341,10 +344,11 @@ page 4, "Made in seconds", with the day ring from front page 5 fitted in.
 Below it the page is as it was, which sample 4 kept. No app layout (A to E)
 has been chosen.
 
-- **The promise, then a routine being made.** The headline, its two lines and
-  the way in sit centred over a routine built with the wizard's own fields:
-  1, Basics (Study, Recall, "Close the book. What do you remember?"), and
-  2, Timing and Repetition (Now, every 30 minutes, until 18:00).
+- **The promise, then a routine being made.** The headline, the line under
+  it and the way in sit centred over a routine built with the wizard's own
+  fields: 1, Basics (Study, Recall, "Close the book. What do you
+  remember?"), and 2, Timing and Repetition (Now, every 30 minutes, until
+  18:00).
 - **3, Then it talks, is the day ring.** The owner liked it because it shows
   a timeline of the day. The whole ring is a day, noon at the top; the
   stretch from now until 18:00 is lit, with a dot for each of the fifteen
@@ -382,6 +386,72 @@ has been chosen.
   snapping rule above says they must.
 - A phone gets each step as a line, with the ring under them, as sample 4's
   phone drew it; a tablet sets the ring beside its words.
+
+### The Groups pillar: a deck of flash cards
+
+*Decided 17 December 2026, at the owner's request:* the Groups pillar's
+example is a deck of five groups that turns like flash cards. Until then it
+was Books in front of two cards that never changed.
+
+- **Five groups, two alarms each,** so every card says as much: Books,
+  Workout, Wind-down, Kitchen and Road trip. The owner chose Kitchen and Road
+  trip from seven groups offered, none of them on the page before, and agreed
+  to a second alarm for Workout (Plank) and Wind-down (Meditation). All but
+  Road trip come from `docs/positioning.md`.
+- **The new groups have a source each.** Turning a steak often cooks it
+  about a third faster and more evenly (Harold McGee, *On Food and Cooking*,
+  2004). A break of at least 15 minutes every two hours is what the UK's
+  Highway Code recommends (rule 91), and road-safety agencies in Australia
+  and New Zealand say two hours too; no Canadian source was found. Stirring
+  risotto every 90 seconds and swapping drivers every four hours are
+  examples, not findings.
+- **It turns by itself every 5 seconds, while at least half of it is on
+  screen.** The top card slides out, tucks in behind the deck and the next
+  straightens up from it, never see-through. A pause button between the two
+  arrows stops it and starts it again. Using an arrow stops it, and so does
+  keyboard focus arriving in the deck, which is the WAI-ARIA Authoring
+  Practices' carousel. A mouse resting on it holds it until the mouse leaves.
+  Anything that moves by itself for more than five seconds must be possible
+  to pause (WCAG 2.2.2).
+- **It stays still for anyone whose system asks for less motion,** unless
+  they press play, and then a card changes without the animation.
+- **A screen reader hears only the card on top,** and hears a new one only
+  while the deck is not turning by itself.
+- Every card sits in the same place, the hidden ones still taking room, so
+  the deck is as tall as its tallest card and nothing under it moves as it
+  turns. Each card shows its number, 1 / 5 to 5 / 5, as a flash card would.
+- The left and right arrow keys turn it while one of its buttons has focus
+  (`GroupDeck.tsx`).
+
+### The headline: gentle nudges
+
+*Decided 17 December 2026, the owner's pick "for now" from an outside
+review's suggestions:*
+
+- **The headline is "Gentle nudges that keep you moving."**, and under it
+  "Organize alarms into groups, repeat them on any schedule, and hear what
+  to do next — not just a siren." It replaced "Turn a thought into action,
+  out loud.", whose "out loud" read as if you speak to the app, when it is
+  the app that speaks, and which never said what nudgely is.
+- **The line under them went:** "nudgely gives it a structure in seconds,
+  then talks you through it…". Its "it" no longer pointed at anything, and
+  the new sub-line, two lines on a laptop, had pushed the first screen to
+  end at 879 px on a 1536 by 864 screen under the sandbox notice, so the
+  page stopped snapping there. Without the line it ends at 841. The demo's
+  "Made in seconds" says the rest.
+- **The five sign-in pages carry the same headline** under the logo: sign
+  in, create account, verify, forgot password and reset password.
+- **"It started with one stubborn problem" opens with the owner's own
+  story,** meaning to stand up every 50 minutes at a desk, managing the
+  first, and forgetting until the workday ends. It replaced a paragraph about
+  alternating unlike activities. It names a short attention span as one
+  reason a single alarm is forgotten, and claims nothing about it: saying
+  nudgely helps with a condition would be a performance claim, which
+  Canada's Competition Act covers (section 74.01(1)(b)) and nothing has
+  tested.
+- The review also proposed a desk-break example in the Intervals pillar and
+  on the first screen, and rewrites of the three cards under the story. The
+  owner took only the headline and the story.
 
 ### The alarm wizard and the way home
 

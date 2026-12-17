@@ -58,7 +58,7 @@ export function VerifyPage() {
           <Logo size={44} />
           <h1 className="auth-wordmark">nudgely</h1>
         </Link>
-        <p className="auth-tagline">Turn a thought into action, out loud.</p>
+        <p className="auth-tagline">Gentle nudges that keep you moving.</p>
       </header>
 
       <form className="card form" onSubmit={onSubmit} noValidate data-testid="verify-form">

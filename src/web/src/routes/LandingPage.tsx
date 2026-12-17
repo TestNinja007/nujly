@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api/client';
+import { GroupDeck, type DeckGroup } from '../components/GroupDeck';
 import { LandingDemo } from '../components/LandingDemo';
 import { Logo } from '../components/Logo';
 import { useReveal } from '../hooks/useReveal';
@@ -22,15 +23,50 @@ const REPO_URL = 'https://github.com/TestNinja007/nujly';
  * with the same examples, and were cut on 14 December 2026. The page says
  * "group", as the app does; "folder" is only the code's word for it.
  */
-const BOOKS_GROUP = [
-  { name: 'Productivity book', detail: '10 minutes a day' },
-  { name: 'Storybook', detail: '5 minutes a day' },
-];
-
-/** The groups fanned out behind Books: what "a group per habit" adds up to. */
-const STACKED_GROUPS = [
-  { name: 'Workout', side: 'left', alarm: 'Legs', detail: '30s on, 10s off, eight rounds' },
-  { name: 'Wind-down', side: 'right', alarm: '4-7-8 breath', detail: '4 in, 7 hold, 8 out' },
+/**
+ * The Groups pillar's deck, a card a group, Books on top: what "a group per
+ * habit" adds up to. Two alarms each, so every card says as much. Kitchen and
+ * Road trip joined on 17 December 2026, the owner's picks, and each has a
+ * source: turning a steak often cooks it faster and more evenly (Harold
+ * McGee), and the UK's Highway Code recommends a break of at least 15 minutes
+ * every two hours (rule 91). CLAUDE.md has the rest.
+ */
+const DECK_GROUPS: DeckGroup[] = [
+  {
+    name: 'Books',
+    alarms: [
+      { name: 'Productivity book', detail: '10 minutes a day' },
+      { name: 'Storybook', detail: '5 minutes a day' },
+    ],
+  },
+  {
+    name: 'Workout',
+    alarms: [
+      { name: 'Legs', detail: '30s on, 10s off, eight rounds' },
+      { name: 'Plank', detail: '45s hold, 15s rest, three rounds' },
+    ],
+  },
+  {
+    name: 'Wind-down',
+    alarms: [
+      { name: '4-7-8 breath', detail: '4 in, 7 hold, 8 out' },
+      { name: 'Meditation', detail: '10 minutes, a cue every 2' },
+    ],
+  },
+  {
+    name: 'Kitchen',
+    alarms: [
+      { name: 'Risotto', detail: 'Stir every 90 seconds' },
+      { name: 'Steak', detail: 'Flip every 45 seconds' },
+    ],
+  },
+  {
+    name: 'Road trip',
+    alarms: [
+      { name: 'Break', detail: '15 minutes, every 2 hours' },
+      { name: 'Swap drivers', detail: 'Every 4 hours' },
+    ],
+  },
 ];
 
 const DIALS = [
@@ -142,19 +178,15 @@ export function LandingPage() {
       <section className="landing-hero panel panel-blue" data-testid="landing-hero">
         <div className="landing-copy">
           {/*
-            The owner's own idea, in their words: nudgely helps turn a quick,
-            inspired thought into something done, and keeps you focused while
-            you do it. "Plan your day" said the opposite of Not a planner.
+            The owner's pick on 17 December 2026, from an outside review: it
+            says what nudgely is, where "Turn a thought into action, out loud."
+            read as if you speak to the app, when it is the app that speaks.
           */}
-          <h1 className="landing-headline">Turn a thought into action, out loud.</h1>
+          <h1 className="landing-headline">Gentle nudges that keep you moving.</h1>
 
           <p className="landing-subhead">
-            Whatever just popped into your head: start it now.
-          </p>
-
-          <p className="landing-lead" data-testid="landing-lead">
-            nudgely gives it a structure in seconds, then talks you through it,
-            so you stay on it until it&rsquo;s done.
+            Organize alarms into groups, repeat them on any schedule, and hear
+            what to do next — not just a siren.
           </p>
 
           <div className="landing-cta">
@@ -227,38 +259,11 @@ export function LandingPage() {
               </p>
             </div>
             {/*
-              Layers: the Books group in front, two more behind it that fan out
-              as it arrives. The two behind are decoration, so a screen reader
-              hears only Books.
+              A deck of flash cards: a group on top, two blank cards behind it
+              that fan out as it arrives, and the top card dealt away every few
+              seconds to show the next.
             */}
-            <div className="landing-stack" data-reveal="3">
-              {STACKED_GROUPS.map((group) => (
-                <div
-                  key={group.name}
-                  className={`landing-folder landing-stack-card landing-stack-${group.side}`}
-                  aria-hidden="true"
-                >
-                  <h4 className="landing-folder-name">{group.name}</h4>
-                  <ul>
-                    <li>
-                      <span className="landing-preset-name">{group.alarm}</span>
-                      <span className="landing-preset-detail">{group.detail}</span>
-                    </li>
-                  </ul>
-                </div>
-              ))}
-              <div className="landing-folder landing-stack-card landing-stack-front">
-                <h4 className="landing-folder-name">Books</h4>
-                <ul>
-                  {BOOKS_GROUP.map((alarm) => (
-                    <li key={alarm.name}>
-                      <span className="landing-preset-name">{alarm.name}</span>
-                      <span className="landing-preset-detail">{alarm.detail}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </div>
+            <GroupDeck groups={DECK_GROUPS} label="Example groups" />
           </article>
         </div>
 
@@ -318,11 +323,18 @@ export function LandingPage() {
           It started with one stubborn problem
         </h2>
 
+        {/* The owner's own story, chosen on 17 December 2026. */}
         <p className="landing-prose" data-reveal="1">
-          Alternating between unlike activities in a single day — a block of
-          work, then a block of training, then back again. The switch is the
-          part everyone is worst at. Easy to postpone, easier to forget
-          entirely.
+          You sit at your desk meaning to stand up every 50 minutes. You might
+          catch the first one — then get pulled into what you&rsquo;re doing and
+          forget completely until your workday ends 8 hours later.
+        </p>
+
+        <p className="landing-prose" data-reveal="2">
+          Whether you get absorbed in one task or have a short attention span
+          that jumps to the next thing, a single alarm is easy to dismiss and
+          forget. nudgely keeps showing up on your schedule, gently speaking
+          what&rsquo;s next so hours don&rsquo;t quietly vanish.
         </p>
 
         <div className="landing-cards">

@@ -1340,21 +1340,13 @@ a:focus-visible {
 
 .landing-subhead {
   margin: 12px auto 0;
-  max-width: 24ch;
+  max-width: 34ch;
   font-family: var(--font-display);
   font-size: 1.2rem;
   font-weight: 600;
   letter-spacing: -0.02em;
   line-height: 1.25;
   text-wrap: balance;
-}
-
-.landing-lead {
-  margin: 8px auto 0;
-  max-width: 42ch;
-  color: var(--land-muted);
-  font-size: 0.95rem;
-  line-height: 1.5;
 }
 
 /* On a phone the button is the width of the panel, its note under it. */
@@ -1869,8 +1861,9 @@ a:focus-visible {
 }
 
 /*
- * Layers: the Books group in front, two more behind it, fanned. They lie
- * flat behind it until the stack is revealed, then spread.
+ * The deck: a group on top, two blank cards fanned behind it. They lie flat
+ * behind it until the deck is revealed, then spread. Every group's card is in
+ * the same grid cell, so the deck is as tall as the tallest of them.
  */
 .landing-stack {
   display: grid;
@@ -1879,13 +1872,10 @@ a:focus-visible {
 
 .landing-stack-card {
   grid-area: 1 / 1;
-  border: 1px solid var(--land-border);
-  transition: transform 900ms cubic-bezier(0.2, 0.7, 0.2, 1) 320ms;
-}
-
-.landing-stack-left,
-.landing-stack-right {
   background: #ffffff;
+  border: 1px solid var(--land-border);
+  border-radius: 22px;
+  transition: transform 900ms cubic-bezier(0.2, 0.7, 0.2, 1) 320ms;
 }
 
 .landing-stack-left {
@@ -1896,15 +1886,187 @@ a:focus-visible {
   transform: rotate(5deg) translate(14px, 6px);
 }
 
-.landing-stack-front {
+[data-reveal-on] .landing-deck:not([data-revealed]) .landing-stack-left,
+[data-reveal-on] .landing-deck:not([data-revealed]) .landing-stack-right {
+  transform: none;
+}
+
+/*
+ * A group's card, moved as a hand moves a flash card, and never see-through.
+ * Turning, the top card slides out to the left, tucks in behind the deck and
+ * settles where the blank card on the left lies, while the next straightens up
+ * from where the blank card on the right lies. Going back does the same in
+ * reverse. Each move takes 500 ms, MOVE_MS in GroupDeck.tsx, and the card it
+ * left is then hidden where a blank card already shows the same edge.
+ */
+.landing-deck-card {
   position: relative;
-  z-index: 1;
+  grid-area: 1 / 1;
+  border: 1px solid var(--land-border);
   box-shadow: 0 14px 34px rgb(27 26 46 / 12%);
 }
 
-[data-reveal-on] .landing-stack:not([data-revealed]) .landing-stack-left,
-[data-reveal-on] .landing-stack:not([data-revealed]) .landing-stack-right {
-  transform: none;
+.landing-deck-card[data-place='hidden'] {
+  visibility: hidden;
+}
+
+.landing-deck-card[data-place='top'],
+.landing-deck-card[data-place='rise'],
+.landing-deck-card[data-place='sink'] {
+  z-index: 1;
+}
+
+/* Above the card sinking under it from the moment its animation ends. */
+.landing-deck-card[data-place='return'] {
+  z-index: 2;
+}
+
+.landing-deck-card[data-place='out'] {
+  pointer-events: none;
+  animation: landing-deck-out 500ms linear forwards;
+}
+
+.landing-deck-card[data-place='rise'] {
+  animation: landing-deck-rise 500ms linear;
+}
+
+.landing-deck-card[data-place='return'] {
+  animation: landing-deck-return 500ms linear;
+}
+
+.landing-deck-card[data-place='sink'] {
+  animation: landing-deck-sink 500ms cubic-bezier(0.45, 0, 0.2, 1) forwards;
+}
+
+/* Out to the side, on top; then behind the next card, and into the deck. */
+@keyframes landing-deck-out {
+  0% {
+    z-index: 2;
+    transform: none;
+    animation-timing-function: cubic-bezier(0.2, 0.6, 0.35, 1);
+  }
+
+  50% {
+    z-index: 2;
+    transform: translate(-14%, -7%) rotate(-7deg);
+  }
+
+  50.01% {
+    z-index: 0;
+    transform: translate(-14%, -7%) rotate(-7deg);
+    animation-timing-function: cubic-bezier(0.45, 0, 0.2, 1);
+  }
+
+  100% {
+    z-index: 0;
+    transform: rotate(-6deg) translate(-14px, 10px);
+  }
+}
+
+@keyframes landing-deck-rise {
+  0%,
+  20% {
+    transform: rotate(5deg) translate(14px, 6px);
+    animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1);
+  }
+
+  100% {
+    transform: none;
+  }
+}
+
+/* Out of the deck behind the top card; then over it, and into place. */
+@keyframes landing-deck-return {
+  0% {
+    z-index: 0;
+    transform: rotate(-6deg) translate(-14px, 10px);
+    animation-timing-function: cubic-bezier(0.45, 0, 0.2, 1);
+  }
+
+  49.99% {
+    z-index: 0;
+    transform: translate(-14%, -7%) rotate(-7deg);
+  }
+
+  50% {
+    z-index: 2;
+    transform: translate(-14%, -7%) rotate(-7deg);
+    animation-timing-function: cubic-bezier(0.2, 0.6, 0.35, 1);
+  }
+
+  100% {
+    z-index: 2;
+    transform: none;
+  }
+}
+
+@keyframes landing-deck-sink {
+  to {
+    transform: rotate(5deg) translate(14px, 6px);
+  }
+}
+
+.landing-deck-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.landing-deck-head .landing-folder-name {
+  margin: 0;
+}
+
+/* The card's number, as on a flash card. */
+.landing-deck-count {
+  color: var(--land-muted);
+  font-size: 0.82rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+}
+
+.landing-deck-controls {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.landing-deck-button {
+  display: inline-grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  color: var(--land-accent-ink);
+  background: #ffffff;
+  border: 1px solid var(--land-border);
+  border-radius: 999px;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease;
+}
+
+.landing-deck-button:hover {
+  background: var(--land-bg);
+  border-color: var(--land-accent);
+}
+
+/*
+ * The mouse is over the button, never its icon. Pressing play swaps the icon
+ * for another, and WebKit, losing the element under the mouse, then never
+ * tells the deck that the mouse has left it, so the deck stayed held.
+ */
+.landing-deck-button svg {
+  pointer-events: none;
+}
+
+.landing-deck-button:focus-visible {
+  outline: 2px solid var(--land-accent);
+  outline-offset: 2px;
 }
 
 .landing-contrast {
@@ -2015,13 +2177,6 @@ a:focus-visible {
     margin-top: clamp(10px, 1.6vh, 18px);
     max-width: none;
     font-size: clamp(1.4rem, 0.3rem + 2.2vh, 1.75rem);
-  }
-
-  .landing-lead {
-    margin-top: clamp(8px, 1.4vh, 16px);
-    max-width: 72ch;
-    font-size: 1.06rem;
-    line-height: 1.55;
   }
 
   /* The button and its note side by side. */
