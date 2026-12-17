@@ -3,20 +3,51 @@
  * them at build time.
  *
  * Every transition is capped at 200 ms and disabled entirely under
- * prefers-reduced-motion.
+ * prefers-reduced-motion. The front page's reveal is the one exception: it
+ * plays once, as a scene arrives, and never for someone who asked for less
+ * motion.
  */
 
+/*
+ * One design for the front page and the app behind it (14 December 2026):
+ * the front page's indigo on a lilac ground, round corners and pill buttons.
+ * Until then the app kept its September look, blue on grey with square
+ * boxes, and signing up crossed from one product to another in a click.
+ */
 :root {
-  --bg: #f6f7f9;
+  --bg: #f6f4fb;
   --surface: #ffffff;
-  --border: #d7dbe0;
-  --text: #16191d;
-  --muted: #5b6470;
-  --accent: #1d4ed8;
+  --border: #d5d0e8;
+  /*
+   * The edge of a field, which is what tells you it is a field: 3:1 against
+   * white and against the ground, as WCAG 2.2 asks of a control's boundary.
+   * The hairline above is for cards and rules, which are not controls.
+   */
+  --control-border: #8a85a3;
+  --text: #1b1a2e;
+  --muted: #45435c;
+  --accent: #4338ca;
+  --accent-hover: #352bab;
+  /* Indigo for words: links, and the page you are on. */
+  --accent-ink: #3b32b5;
+  --accent-soft: #ebe9fa;
   --accent-text: #ffffff;
   --danger: #b42318;
+  --danger-soft: #fdeceb;
+  --danger-border: #eab8b4;
   --success: #067647;
-  --radius: 8px;
+  --success-soft: #e0f0e8;
+  --success-border: #a9d9c1;
+  --shadow-raised:
+    0 1px 2px rgb(27 26 46 / 5%),
+    0 10px 30px rgb(27 26 46 / 8%);
+
+  /* Corners: round, as on the front page, and rounder the bigger the thing. */
+  --radius: 12px;
+  --radius-tile: 16px;
+  --radius-card: 22px;
+  --radius-panel: 36px;
+  --radius-pill: 999px;
   --gutter: 16px;
 
   /*
@@ -53,6 +84,22 @@ body {
   font: 16px/1.5 var(--font-body);
 }
 
+/* Still underlined in a sentence, so a link never relies on colour alone. */
+a {
+  color: var(--accent-ink);
+}
+
+/* Headings in the front page's display face, a little tighter. */
+.page-title,
+.card-title,
+.dialog-title,
+.template-name,
+.card-main h2 {
+  font-family: var(--font-display);
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
 .visually-hidden {
   position: absolute;
   width: 1px;
@@ -71,15 +118,16 @@ body {
   min-height: 100vh;
 }
 
+/* On the ground, as the front page's header is, not a white strip across it. */
 .topbar {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
   align-items: center;
   justify-content: space-between;
-  padding: 12px var(--gutter);
-  background: var(--surface);
-  border-bottom: 1px solid var(--border);
+  padding: 14px var(--gutter);
+  background: var(--bg);
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
 }
 
 .topbar-brand {
@@ -87,7 +135,9 @@ body {
   display: flex;
   gap: 8px;
   align-items: center;
-  font-weight: 600;
+  font-size: 1.3rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
   /* A link home, but it should still read as the name, not as a link. */
   color: inherit;
   text-decoration: none;
@@ -102,9 +152,22 @@ body {
    * pushed the page sideways at phone width - which TC50 caught immediately.
    */
   flex-wrap: wrap;
-  gap: 12px;
+  /* The pills' own padding spaces the pages; the name keeps a little more. */
+  gap: 4px;
   align-items: center;
   min-width: 0;
+}
+
+.topbar-user > span:first-child {
+  margin-right: 10px;
+  color: var(--muted);
+}
+
+/* Narrower pills on a phone, so the row wraps no more than it did. */
+@media (max-width: 560px) {
+  .topbar .button {
+    padding-inline: 12px;
+  }
 }
 
 .page {
@@ -139,8 +202,8 @@ body {
   inset: 0;
   z-index: -1;
   background:
-    radial-gradient(48rem 32rem at 18% 22%, rgb(29 78 216 / 10%), transparent 62%),
-    radial-gradient(40rem 30rem at 86% 84%, rgb(29 78 216 / 6%), transparent 60%);
+    radial-gradient(48rem 32rem at 18% 22%, rgb(67 56 202 / 10%), transparent 62%),
+    radial-gradient(40rem 30rem at 86% 84%, rgb(67 56 202 / 6%), transparent 60%);
   pointer-events: none;
 }
 
@@ -209,10 +272,9 @@ body {
 /* A surface rather than an outline, so the form sits above the page. */
 .page-narrow .card {
   margin-bottom: 0;
-  padding: 26px;
-  box-shadow:
-    0 1px 2px rgb(16 20 26 / 5%),
-    0 10px 30px rgb(16 20 26 / 7%);
+  padding: 28px;
+  border-color: transparent;
+  box-shadow: var(--shadow-raised);
 }
 
 .page-narrow .card-title {
@@ -223,8 +285,7 @@ body {
 /* The submit button carries the page, so it spans it. */
 .page-narrow .button-primary {
   margin-top: 4px;
-  padding: 10px 14px;
-  font-weight: 600;
+  padding: 12px 18px;
 }
 
 .page-narrow .form-footer {
@@ -281,7 +342,17 @@ body {
 
 .page-title {
   margin: 0 0 16px;
-  font-size: 1.6rem;
+  font-size: 1.75rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+}
+
+/* A sentence under a page's title, saying what the page is for. */
+.page-lede {
+  margin: -8px 0 16px;
+  max-width: 60ch;
+  color: var(--muted);
 }
 
 .breadcrumb {
@@ -290,17 +361,18 @@ body {
   font-size: 0.9rem;
 }
 
+/* White on the ground, as the front page's panels are. */
 .card {
   margin-bottom: 20px;
-  padding: 16px;
+  padding: 20px 22px;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: var(--radius-card);
 }
 
 .card-title {
-  margin: 0 0 12px;
-  font-size: 1.05rem;
+  margin: 0 0 14px;
+  font-size: 1.15rem;
 }
 
 .count-badge {
@@ -308,7 +380,7 @@ body {
   padding: 1px 8px;
   background: var(--bg);
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   font-size: 0.85rem;
   color: var(--muted);
 }
@@ -391,11 +463,11 @@ input[type='radio'],
   width: 100%;
   min-width: 0;
   box-sizing: border-box;
-  padding: 8px 10px;
+  padding: 9px 12px;
   font: inherit;
   color: inherit;
   background: var(--surface);
-  border: 1px solid var(--border);
+  border: 1px solid var(--control-border);
   border-radius: var(--radius);
 }
 
@@ -458,7 +530,7 @@ a:focus-visible {
   color: var(--muted);
   background: transparent;
   border: 0;
-  border-radius: calc(var(--radius) - 2px);
+  border-radius: var(--radius-pill);
   cursor: pointer;
 }
 
@@ -480,13 +552,13 @@ a:focus-visible {
 
 .alert {
   margin: 0;
-  padding: 10px 12px;
-  border-radius: var(--radius);
+  padding: 11px 14px;
+  border-radius: 14px;
   font-size: 0.9rem;
 }
 
 .alert-error {
-  background: #fdeceb;
+  background: var(--danger-soft);
   color: var(--danger);
 }
 
@@ -499,29 +571,26 @@ a:focus-visible {
 
 /* Buttons ----------------------------------------------------------------- */
 
+/* Pills, as on the front page: filled for the one thing to do, outlined else. */
 .button {
-  padding: 8px 14px;
+  padding: 8px 18px;
   font: inherit;
+  font-weight: 550;
   color: inherit;
   /* A link dressed as a button reads as a button, not as underlined text. */
   text-decoration: none;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: var(--radius-pill);
   cursor: pointer;
-  transition: background-color 150ms ease;
-}
-
-/* The page you are on, in the top bar: the top bar said nothing about it. */
-.topbar .button[aria-current='page'] {
-  color: var(--accent);
-  font-weight: 600;
-  background: color-mix(in srgb, var(--accent) 8%, var(--surface));
-  border-color: var(--accent);
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease;
 }
 
 .button:hover:not(:disabled) {
   background: var(--bg);
+  border-color: color-mix(in srgb, var(--accent) 35%, var(--border));
 }
 
 .button:disabled {
@@ -533,30 +602,59 @@ a:focus-visible {
   background: var(--accent);
   border-color: var(--accent);
   color: var(--accent-text);
+  font-weight: 650;
 }
 
 .button-primary:hover:not(:disabled) {
-  background: #1a41b8;
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
 }
 
 .button-danger {
   color: var(--danger);
-  border-color: #eab8b4;
+  border-color: var(--danger-border);
+}
+
+.button-danger:hover:not(:disabled) {
+  background: var(--danger-soft);
+  border-color: var(--danger-border);
+}
+
+/*
+ * The top bar's pages and Sign out: quiet, as in the front page's header,
+ * with no box round each until the pointer is on one.
+ */
+.topbar .button {
+  background: transparent;
+  border-color: transparent;
+}
+
+.topbar .button:hover:not(:disabled) {
+  background: var(--surface);
+  border-color: var(--border);
+}
+
+/* The page you are on, in the top bar: the top bar said nothing about it. */
+.topbar .button[aria-current='page'] {
+  color: var(--accent-ink);
+  font-weight: 650;
+  background: var(--surface);
+  border-color: var(--border);
 }
 
 .toggle {
-  padding: 6px 12px;
+  padding: 6px 14px;
   font: inherit;
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--surface);
   cursor: pointer;
   transition: background-color 150ms ease;
 }
 
 .toggle-on {
-  background: #e7f6ee;
-  border-color: #a9d9c1;
+  background: var(--success-soft);
+  border-color: var(--success-border);
   color: var(--success);
 }
 
@@ -587,9 +685,18 @@ a:focus-visible {
   border-bottom: 0;
 }
 
+/* A heading that opens its group: no underline until the pointer is on it. */
 .folder-link {
-  font-weight: 600;
-  color: var(--accent);
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  color: var(--accent-ink);
+  text-decoration: none;
+}
+
+.folder-link:hover {
+  text-decoration: underline;
 }
 
 .folder-counts {
@@ -617,7 +724,7 @@ a:focus-visible {
 }
 
 .board-section {
-  border-radius: var(--radius);
+  border-radius: var(--radius-tile);
   /* An outline, not a border, so showing a drop target moves nothing. */
   outline: 2px dashed transparent;
   outline-offset: 6px;
@@ -661,24 +768,29 @@ a:focus-visible {
   gap: 10px;
 }
 
+/*
+ * Lilac inside the white card, with no outline, as the front page draws a
+ * group inside its panels: a box inside a box was a line inside a line.
+ */
 .alarm-tile {
   position: relative;
   display: flex;
   flex-direction: column;
   gap: 4px;
   min-height: 72px;
-  padding: 12px 48px 12px 12px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+  padding: 14px 48px 14px 16px;
+  background: var(--bg);
+  border: 1px solid transparent;
+  border-radius: var(--radius-tile);
   cursor: grab;
-  transition: border-color 120ms, box-shadow 120ms, opacity 120ms;
+  transition: border-color 120ms, box-shadow 120ms, opacity 120ms, background-color 120ms;
 }
 
 .alarm-tile:hover,
 .alarm-tile:focus-within {
+  background: var(--surface);
   border-color: var(--accent);
-  box-shadow: 0 2px 8px rgb(22 25 29 / 8%);
+  box-shadow: 0 4px 14px rgb(27 26 46 / 8%);
 }
 
 .alarm-tile:active {
@@ -698,6 +810,12 @@ a:focus-visible {
   color: var(--text);
   text-decoration: none;
   overflow-wrap: anywhere;
+}
+
+/* Off: an outline with nothing in it, so it reads as off before it is read. */
+.alarm-tile-off {
+  background: transparent;
+  border: 1px dashed var(--control-border);
 }
 
 .alarm-tile-off .alarm-tile-link {
@@ -721,9 +839,27 @@ a:focus-visible {
 /* Above the stretched link, so the menu opens instead of the alarm. */
 .alarm-tile-menu {
   position: absolute;
-  top: 4px;
-  right: 4px;
+  top: 6px;
+  right: 6px;
   z-index: 1;
+}
+
+/*
+ * A tile's menu and a group's, quiet until wanted: one outlined button on
+ * every tile was a second box inside each box.
+ */
+.alarm-tile-menu .row-menu-trigger,
+.board-section-header .row-menu-trigger {
+  background: transparent;
+  border-color: transparent;
+}
+
+.alarm-tile-menu .row-menu-trigger:hover,
+.alarm-tile-menu .row-menu-trigger[data-state='open'],
+.board-section-header .row-menu-trigger:hover,
+.board-section-header .row-menu-trigger[data-state='open'] {
+  background: var(--surface);
+  border-color: var(--border);
 }
 
 .table {
@@ -760,7 +896,7 @@ a:focus-visible {
   height: 40px;
   margin-bottom: 8px;
   border-radius: var(--radius);
-  background: linear-gradient(90deg, #e9ecef 25%, #f3f5f7 50%, #e9ecef 75%);
+  background: linear-gradient(90deg, #ebe8f4 25%, #f4f2fa 50%, #ebe8f4 75%);
   background-size: 200% 100%;
   animation: skeleton-shimmer 200ms linear infinite alternate;
 }
@@ -779,7 +915,7 @@ a:focus-visible {
 .dialog-overlay {
   position: fixed;
   inset: 0;
-  background: rgb(16 20 26 / 45%);
+  background: rgb(27 26 46 / 45%);
 }
 
 .dialog-content {
@@ -787,15 +923,16 @@ a:focus-visible {
   top: 50%;
   left: 50%;
   width: min(440px, calc(100vw - 32px));
-  padding: 20px;
+  padding: 24px;
   transform: translate(-50%, -50%);
   background: var(--surface);
-  border-radius: var(--radius);
+  border-radius: var(--radius-card);
+  box-shadow: 0 24px 60px rgb(27 26 46 / 22%);
 }
 
 .dialog-title {
   margin: 0 0 8px;
-  font-size: 1.1rem;
+  font-size: 1.2rem;
 }
 
 .dialog-description {
@@ -822,15 +959,15 @@ a:focus-visible {
   padding: 6px;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: var(--radius-tile);
   box-shadow:
-    0 1px 2px rgb(16 20 26 / 6%),
-    0 10px 28px rgb(16 20 26 / 12%);
+    0 1px 2px rgb(27 26 46 / 6%),
+    0 10px 28px rgb(27 26 46 / 12%);
 }
 
 .row-menu-item {
   padding: 9px 12px;
-  border-radius: 6px;
+  border-radius: 10px;
   font-size: 0.95rem;
   cursor: pointer;
   /* Radix moves the highlight with the keyboard as well as the mouse. */
@@ -887,8 +1024,8 @@ a:focus-visible {
   background: var(--surface);
   border: 1px solid var(--border);
   border-left-width: 4px;
-  border-radius: var(--radius);
-  box-shadow: 0 6px 20px rgb(16 20 26 / 12%);
+  border-radius: 14px;
+  box-shadow: 0 6px 20px rgb(27 26 46 / 12%);
 }
 
 .toast-success {
@@ -910,7 +1047,7 @@ a:focus-visible {
 }
 
 .danger-zone {
-  border-color: #eab8b4;
+  border-color: var(--danger-border);
 }
 
 .notification-actions {
@@ -945,8 +1082,8 @@ a:focus-visible {
 /* Stage 2 components ------------------------------------------------------ */
 
 .alert-info {
-  background: #eaf1fd;
-  color: #17408b;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
 }
 
 .summary-strip {
@@ -954,10 +1091,10 @@ a:focus-visible {
   flex-wrap: wrap;
   gap: 8px 20px;
   margin-bottom: 16px;
-  padding: 10px 14px;
+  padding: 11px 18px;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: var(--radius-tile);
   color: var(--muted);
   font-size: 0.9rem;
 }
@@ -986,10 +1123,10 @@ a:focus-visible {
 }
 
 .wizard-step {
-  padding: 6px 12px;
+  padding: 6px 14px;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   color: var(--muted);
   font-size: 0.9rem;
 }
@@ -998,6 +1135,7 @@ a:focus-visible {
   background: var(--accent);
   border-color: var(--accent);
   color: var(--accent-text);
+  font-weight: 650;
 }
 
 .wizard-actions {
@@ -1012,9 +1150,9 @@ a:focus-visible {
   flex-wrap: wrap;
   gap: 12px;
   margin: 0;
-  padding: 12px;
+  padding: 12px 14px 14px;
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: var(--radius-tile);
 }
 
 .fieldset legend {
@@ -1124,23 +1262,15 @@ a:focus-visible {
 /* Landing page ------------------------------------------------------------ */
 
 /*
- * The signed-out front door, and a different visual world from the application
- * behind it: softer, rounder, built from tinted panels rather than the dense
- * bordered cards a signed-in user works in. Its palette is scoped to .landing
- * so none of it leaks into those screens.
+ * The signed-out front door. Its colours and corners are the app's own, set
+ * at the top of this file; what is its alone is scale: tinted panels, bigger
+ * type and more room, for reading rather than working.
  */
 .landing {
-  --land-bg: #f6f4fb;
-  --land-ink: #1b1a2e;
-  --land-muted: #45435c;
-  --land-accent: #4338ca;
-  --land-accent-ink: #3b32b5;
-  --land-border: #d5d0e8;
-
   max-width: 1160px;
   margin: 0 auto;
   padding: 0 var(--gutter) 72px;
-  color: var(--land-ink);
+  color: var(--text);
 }
 
 /* Fixed, so the ground stays put while the page scrolls over it. */
@@ -1149,15 +1279,11 @@ a:focus-visible {
   position: fixed;
   inset: 0;
   z-index: -1;
-  background: var(--land-bg);
-}
-
-.landing a {
-  color: var(--land-accent-ink);
+  background: var(--bg);
 }
 
 .landing .panel {
-  border-radius: 36px;
+  border-radius: var(--radius-panel);
 }
 
 .landing .panel-blue {
@@ -1184,7 +1310,7 @@ a:focus-visible {
 .landing-beta {
   margin: 0;
   padding: 16px 0 4px;
-  color: var(--land-muted);
+  color: var(--muted);
   font-size: 0.95rem;
   line-height: 1.6;
   text-align: center;
@@ -1199,8 +1325,8 @@ a:focus-visible {
 
 .landing-beta-tag {
   padding: 3px 12px;
-  background: var(--land-accent);
-  border-radius: 999px;
+  background: var(--accent);
+  border-radius: var(--radius-pill);
   color: #ffffff;
   font-size: 0.74rem;
   font-weight: 650;
@@ -1223,8 +1349,8 @@ a:focus-visible {
   justify-content: space-between;
   margin-bottom: 16px;
   padding: 14px 0;
-  background: color-mix(in srgb, var(--land-bg) 84%, transparent);
-  border-bottom: 1px solid color-mix(in srgb, var(--land-border) 55%, transparent);
+  background: color-mix(in srgb, var(--bg) 84%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
   backdrop-filter: saturate(1.3) blur(12px);
 }
 
@@ -1273,21 +1399,21 @@ a:focus-visible {
 .landing .landing-button-ghost {
   padding: 12px 26px;
   background: #ffffff;
-  border-color: var(--land-border);
-  border-radius: 999px;
-  color: var(--land-accent-ink);
+  border-color: var(--border);
+  border-radius: var(--radius-pill);
+  color: var(--accent-ink);
   font-weight: 600;
   text-decoration: none;
 }
 
 .landing .landing-button-join {
   padding: 17px 36px;
-  background: var(--land-accent);
-  border-color: var(--land-accent);
+  background: var(--accent);
+  border-color: var(--accent);
   /* Stated, not inherited: .landing a above would otherwise paint it indigo
      on indigo. */
   color: var(--accent-text);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   font-size: 1.15rem;
   font-weight: 650;
   text-decoration: none;
@@ -1295,20 +1421,18 @@ a:focus-visible {
 
 .landing .landing-button-start {
   padding: 12px 24px;
-  background: var(--land-accent);
-  border-color: var(--land-accent);
-  border-radius: 999px;
+  background: var(--accent);
+  border-color: var(--accent);
+  border-radius: var(--radius-pill);
   color: var(--accent-text);
   font-weight: 650;
   text-decoration: none;
 }
 
-.landing .landing-button-start:hover {
-  background: #352bab;
-}
-
+.landing .landing-button-start:hover,
 .landing .landing-button-join:hover {
-  background: #352bab;
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
 }
 
 /*
@@ -1362,7 +1486,7 @@ a:focus-visible {
 
 .landing-cta-note {
   margin: 0;
-  color: var(--land-muted);
+  color: var(--muted);
   font-size: 0.9rem;
 }
 
@@ -1386,7 +1510,7 @@ a:focus-visible {
 
 .landing-demo-label {
   margin: 0 0 4px;
-  color: var(--land-accent-ink);
+  color: var(--accent-ink);
   font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.09em;
@@ -1415,7 +1539,7 @@ a:focus-visible {
   justify-content: center;
   width: 24px;
   height: 24px;
-  background: var(--land-accent);
+  background: var(--accent);
   border-radius: 999px;
   color: #ffffff;
   font-family: var(--font-body);
@@ -1426,7 +1550,7 @@ a:focus-visible {
 .landing-demo-summary {
   margin: 0;
   padding-left: 36px;
-  color: var(--land-muted);
+  color: var(--muted);
   font-size: 0.875rem;
   line-height: 1.4;
 }
@@ -1444,7 +1568,7 @@ a:focus-visible {
 }
 
 .landing-demo-optional {
-  color: var(--land-muted);
+  color: var(--muted);
   font-weight: 500;
 }
 
@@ -1459,13 +1583,13 @@ a:focus-visible {
   padding: 0 12px;
   border: 1px solid #8a85a3;
   border-radius: 12px;
-  color: var(--land-ink);
+  color: var(--text);
   font-size: 0.875rem;
 }
 
 .landing-demo-input svg {
   flex: none;
-  color: var(--land-muted);
+  color: var(--muted);
 }
 
 /*
@@ -1478,7 +1602,7 @@ a:focus-visible {
   height: auto;
   min-height: 38px;
   padding: 7px 11px;
-  border: 2px solid var(--land-accent);
+  border: 2px solid var(--accent);
   line-height: 1.4;
 }
 
@@ -1488,7 +1612,7 @@ a:focus-visible {
   height: 18px;
   margin-left: 1px;
   vertical-align: text-bottom;
-  background: var(--land-accent);
+  background: var(--accent);
 }
 
 .landing-demo-choice {
@@ -1507,12 +1631,12 @@ a:focus-visible {
   align-items: center;
   justify-content: center;
   border-radius: 999px;
-  color: var(--land-muted);
+  color: var(--muted);
   white-space: nowrap;
 }
 
 .landing-demo-choice > .landing-demo-chosen {
-  background: var(--land-accent);
+  background: var(--accent);
   color: #ffffff;
   font-weight: 650;
 }
@@ -1541,7 +1665,7 @@ a:focus-visible {
 }
 
 .landing-demo-talk .landing-demo-step-title {
-  color: var(--land-accent-ink);
+  color: var(--accent-ink);
 }
 
 /* The ring says it on a phone; a tablet has room to say it beside the ring. */
@@ -1617,7 +1741,7 @@ a:focus-visible {
 .landing-prose {
   margin: 18px 0 0;
   max-width: 60ch;
-  color: var(--land-muted);
+  color: var(--muted);
   font-size: 1.08rem;
   line-height: 1.6;
 }
@@ -1647,7 +1771,7 @@ a:focus-visible {
 
 .landing-card p {
   margin: 0;
-  color: var(--land-muted);
+  color: var(--muted);
   font-size: 1.02rem;
   line-height: 1.55;
 }
@@ -1655,7 +1779,7 @@ a:focus-visible {
 /* A group, drawn as a card: the pillars' stack and the interval examples. */
 .landing-folder {
   padding: 22px 22px 24px;
-  background: var(--land-bg);
+  background: var(--bg);
   border-radius: 22px;
 }
 
@@ -1665,7 +1789,7 @@ a:focus-visible {
   font-size: 1.05rem;
   font-weight: 650;
   letter-spacing: -0.01em;
-  color: var(--land-accent-ink);
+  color: var(--accent-ink);
 }
 
 .landing-folder ul {
@@ -1688,7 +1812,7 @@ a:focus-visible {
 }
 
 .landing-preset-detail {
-  color: var(--land-muted);
+  color: var(--muted);
   font-size: 0.9rem;
   line-height: 1.4;
 }
@@ -1696,7 +1820,7 @@ a:focus-visible {
 .landing-prose-close {
   margin-top: 28px;
   max-width: 52ch;
-  color: var(--land-ink);
+  color: var(--text);
   font-size: 1.15rem;
   font-weight: 500;
 }
@@ -1738,7 +1862,7 @@ a:focus-visible {
 
 .landing-pillar-eyebrow {
   margin: 0;
-  color: var(--land-accent-ink);
+  color: var(--accent-ink);
   font-size: 0.82rem;
   font-weight: 700;
   letter-spacing: 0.09em;
@@ -1748,7 +1872,7 @@ a:focus-visible {
 /* One bold benefit a card, readable at a glance before any of the prose. */
 .landing-pillar-stat {
   margin: 0;
-  color: var(--land-ink);
+  color: var(--text);
   font-family: var(--font-display);
   font-size: 1.5rem;
   font-weight: 600;
@@ -1757,7 +1881,7 @@ a:focus-visible {
 }
 
 .landing-pillar-stat strong {
-  color: var(--land-accent-ink);
+  color: var(--accent-ink);
   font-weight: 700;
 }
 
@@ -1765,7 +1889,7 @@ a:focus-visible {
 .landing-pillar-stat span {
   display: block;
   margin-top: 4px;
-  color: var(--land-muted);
+  color: var(--muted);
   font-family: var(--font-body);
   font-size: 0.9rem;
   font-weight: 500;
@@ -1774,7 +1898,7 @@ a:focus-visible {
 
 .landing-pillar-text {
   margin: 0;
-  color: var(--land-muted);
+  color: var(--muted);
   font-size: 1.02rem;
   line-height: 1.55;
 }
@@ -1790,14 +1914,14 @@ a:focus-visible {
 
 .landing-dials li {
   padding: 6px 14px;
-  background: var(--land-bg);
-  border-radius: 999px;
-  color: var(--land-muted);
+  background: var(--bg);
+  border-radius: var(--radius-pill);
+  color: var(--muted);
   font-size: 0.9rem;
 }
 
 .landing-dials strong {
-  color: var(--land-ink);
+  color: var(--text);
   font-weight: 650;
 }
 
@@ -1807,7 +1931,7 @@ a:focus-visible {
   gap: 10px;
   align-items: center;
   margin: 0;
-  color: var(--land-ink);
+  color: var(--text);
   font-size: 0.95rem;
   font-weight: 550;
 }
@@ -1873,7 +1997,7 @@ a:focus-visible {
 .landing-stack-card {
   grid-area: 1 / 1;
   background: #ffffff;
-  border: 1px solid var(--land-border);
+  border: 1px solid var(--border);
   border-radius: 22px;
   transition: transform 900ms cubic-bezier(0.2, 0.7, 0.2, 1) 320ms;
 }
@@ -1902,7 +2026,7 @@ a:focus-visible {
 .landing-deck-card {
   position: relative;
   grid-area: 1 / 1;
-  border: 1px solid var(--land-border);
+  border: 1px solid var(--border);
   box-shadow: 0 14px 34px rgb(27 26 46 / 12%);
 }
 
@@ -2060,16 +2184,16 @@ a:focus-visible {
 }
 
 .landing-deck-dot:hover::before {
-  background: var(--land-accent-ink);
+  background: var(--accent-ink);
 }
 
 .landing-deck-dot[aria-selected='true']::before {
   width: 20px;
-  background: var(--land-accent);
+  background: var(--accent);
 }
 
 .landing-deck-dot:focus-visible {
-  outline: 2px solid var(--land-accent);
+  outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
 
@@ -2083,9 +2207,9 @@ a:focus-visible {
   width: 38px;
   height: 38px;
   padding: 0;
-  color: var(--land-accent-ink);
+  color: var(--accent-ink);
   background: #ffffff;
-  border: 1px solid var(--land-border);
+  border: 1px solid var(--border);
   border-radius: 999px;
   cursor: pointer;
   transition:
@@ -2094,8 +2218,8 @@ a:focus-visible {
 }
 
 .landing-deck-button:hover {
-  background: var(--land-bg);
-  border-color: var(--land-accent);
+  background: var(--bg);
+  border-color: var(--accent);
 }
 
 /*
@@ -2108,7 +2232,7 @@ a:focus-visible {
 }
 
 .landing-deck-button:focus-visible {
-  outline: 2px solid var(--land-accent);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
@@ -2125,14 +2249,14 @@ a:focus-visible {
 
 .landing-contrast-card p {
   margin: 0;
-  color: var(--land-muted);
+  color: var(--muted);
   font-size: 1.02rem;
   line-height: 1.55;
 }
 
 .landing-contrast-card .landing-contrast-verdict {
   margin-top: 16px;
-  color: var(--land-ink);
+  color: var(--text);
   font-weight: 650;
 }
 
@@ -2160,7 +2284,7 @@ a:focus-visible {
 
 .landing-footer-note {
   margin: 0;
-  color: var(--land-muted);
+  color: var(--muted);
   font-size: 0.95rem;
 }
 

@@ -224,7 +224,7 @@ export function SequencesPage() {
     <main className="page" data-testid="sequences-page">
       <header className="page-header">
         <div>
-          <h1>Alarm configuration</h1>
+          <h1 className="page-title">Alarm configuration</h1>
           <p className="page-lede">
             A sequence is a chain of steps that runs when you start it — each step begins
             when the one before it ends.
