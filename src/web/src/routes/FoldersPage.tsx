@@ -8,14 +8,14 @@ import {
   AlarmTile,
   GROUPED_TILE_IDS,
   LOOSE_TILE_IDS,
-  scheduleLine,
   type TileTestIds,
 } from '../components/AlarmTile';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { NameDialog } from '../components/NameDialog';
 import { RowMenu, type RowMenuItem } from '../components/RowMenu';
-import { useDebouncedValue } from '../hooks/useDebouncedValue';
 import { useToast } from '../components/Toaster';
+import { DashboardStart } from '../components/DashboardStart';
+import { NowAndNext } from '../components/NowAndNext';
 
 /** Every alarm on the board, across all the groups and none. */
 const BOARD_KEY = ['alarms', 'board'] as const;
@@ -46,15 +46,11 @@ export function FoldersPage() {
   const [creating, setCreating] = useState(false);
   const [renaming, setRenaming] = useState<Folder | undefined>();
   const [renamed, setRenamed] = useState('');
-  const [search, setSearch] = useState('');
   const [pendingDelete, setPendingDelete] = useState<Folder | undefined>();
   const [pendingAlarmDelete, setPendingAlarmDelete] = useState<Alarm | undefined>();
   /** The alarm being dragged, and the section it is over. */
   const [dragged, setDragged] = useState<Alarm | undefined>();
   const [dropTarget, setDropTarget] = useState<string | undefined>();
-
-  const debouncedSearch = useDebouncedValue(search);
-  const searching = debouncedSearch.trim().length > 0;
 
   const folders = useQuery({
     queryKey: ['folders'],
@@ -69,15 +65,6 @@ export function FoldersPage() {
    * its owner decides otherwise.
    */
   const board = useQuery({ queryKey: BOARD_KEY, queryFn: fetchEveryAlarm });
-
-  // One search across everything, grouped or not.
-  const results = useQuery({
-    queryKey: ['alarms', 'search', debouncedSearch],
-    queryFn: () =>
-      api.get<AlarmList>(`/alarms?q=${encodeURIComponent(debouncedSearch.trim())}&sort=name`),
-    enabled: searching,
-    placeholderData: (previous) => previous,
-  });
 
   const groups = folders.data?.items ?? [];
   const groupNameById = new Map(groups.map((item) => [item.id, item.name]));
@@ -302,18 +289,23 @@ export function FoldersPage() {
 
   const loading = folders.isLoading || board.isLoading;
   const looseAlarms = inSection(null);
-  const found = results.data?.items ?? [];
 
   return (
-    <main className="page" data-testid="folders-page">
-      <header className="page-header">
-        <h1 className="page-title">Alarm Dashboard</h1>
-        {/*
-          Straight to a new alarm without picking a group first. Deciding where
-          something belongs before deciding what it is gets the order backwards
-          for anything made in the moment.
-        */}
-        <span className="page-header-actions">
+    <main className="page page-wide" data-testid="folders-page">
+      <DashboardStart alarms={board.data} />
+
+      <NowAndNext />
+
+      <section
+        className="card"
+        aria-busy={loading}
+        aria-labelledby="folder-list-heading"
+        data-testid="folder-list-container"
+      >
+        <div className="card-heading">
+          <h2 id="folder-list-heading" className="card-title">
+            Your alarms
+          </h2>
           <button
             type="button"
             className="button"
@@ -322,194 +314,118 @@ export function FoldersPage() {
           >
             New group
           </button>
-          <Link
-            className="button button-primary"
-            to="/folders/unfiled/alarms/new"
-            data-testid="alarm-create-unfiled-link"
-          >
-            New alarm
-          </Link>
-        </span>
-      </header>
-
-      <form
-        className="card form"
-        role="search"
-        onSubmit={(event) => event.preventDefault()}
-        data-testid="alarm-search-form"
-      >
-        <div className="field">
-          <label htmlFor="alarm-search">Search alarms</label>
-          <input
-            id="alarm-search"
-            type="search"
-            value={search}
-            placeholder="Any alarm, in a group or not"
-            onChange={(event) => setSearch(event.target.value)}
-            data-testid="alarm-search-input"
-          />
         </div>
-      </form>
 
-      {searching ? (
-        <section
-          className="card"
-          aria-busy={results.isLoading}
-          aria-labelledby="search-results-heading"
-          data-testid="alarm-search-results"
-        >
-          <h2 id="search-results-heading" className="card-title">
-            {results.isLoading
-              ? 'Searching…'
-              : `${found.length} alarm${found.length === 1 ? '' : 's'} matching “${debouncedSearch.trim()}”`}
-          </h2>
+        {loading ? (
+          <ul className="skeleton-list" data-testid="folder-list-skeleton">
+            {[0, 1, 2].map((row) => (
+              <li key={row} className="skeleton-row" />
+            ))}
+          </ul>
+        ) : (
+          <div className="board">
+            {alarms.length > 0 ? (
+              <p className="field-hint board-hint">
+                Drag an alarm onto a group to move it there, or use its menu.
+              </p>
+            ) : null}
 
-          {found.length > 0 ? (
-            <ul className="folder-list">
-              {found.map((alarm) => (
-                <li key={alarm.id} className="folder-row" data-testid="search-result-row">
-                  <Link
-                    className="folder-link"
-                    to={`/alarms/${alarm.id}/edit`}
-                    data-testid="search-result-link"
-                  >
-                    {alarm.name}
-                  </Link>
+            {/* Shown whenever there is an alarm to drag out of a group. */}
+            {alarms.length > 0 ? (
+              <section
+                className="board-section"
+                aria-labelledby="loose-alarms-heading"
+                data-testid="loose-alarm-list-container"
+                {...dropZone(null)}
+              >
+                <div className="board-section-header">
+                  <h3 id="loose-alarms-heading" className="board-section-title">
+                    Not in a group
+                  </h3>
                   <span className="folder-counts">
-                    {scheduleLine(alarm)} ·{' '}
-                    {alarm.folderId ? (groupNameById.get(alarm.folderId) ?? 'A group') : 'No group'}
+                    {looseAlarms.length} alarm{looseAlarms.length === 1 ? '' : 's'}
                   </span>
-                </li>
-              ))}
-            </ul>
-          ) : results.isLoading ? null : (
-            <p className="empty-state" data-testid="alarm-search-empty">
-              Nothing matches that.
-            </p>
-          )}
-        </section>
-      ) : (
-        <section
-          className="card"
-          aria-busy={loading}
-          aria-labelledby="folder-list-heading"
-          data-testid="folder-list-container"
-        >
-          <h2 id="folder-list-heading" className="card-title">
-            Your alarms
-          </h2>
+                </div>
+                {looseAlarms.length > 0 ? (
+                  tiles(looseAlarms, LOOSE_TILE_IDS, 'loose-alarm-list')
+                ) : (
+                  <p className="empty-state board-empty">
+                    None. Drag an alarm here to take it out of its group.
+                  </p>
+                )}
+              </section>
+            ) : null}
 
-          {loading ? (
-            <ul className="skeleton-list" data-testid="folder-list-skeleton">
-              {[0, 1, 2].map((row) => (
-                <li key={row} className="skeleton-row" />
-              ))}
-            </ul>
-          ) : (
-            <div className="board">
-              {alarms.length > 0 ? (
-                <p className="field-hint board-hint">
-                  Drag an alarm onto a group to move it there, or use its menu.
-                </p>
-              ) : null}
-
-              {/* Shown whenever there is an alarm to drag out of a group. */}
-              {alarms.length > 0 ? (
-                <section
-                  className="board-section"
-                  aria-labelledby="loose-alarms-heading"
-                  data-testid="loose-alarm-list-container"
-                  {...dropZone(null)}
-                >
-                  <div className="board-section-header">
-                    <h3 id="loose-alarms-heading" className="board-section-title">
-                      Not in a group
-                    </h3>
-                    <span className="folder-counts">
-                      {looseAlarms.length} alarm{looseAlarms.length === 1 ? '' : 's'}
-                    </span>
-                  </div>
-                  {looseAlarms.length > 0 ? (
-                    tiles(looseAlarms, LOOSE_TILE_IDS, 'loose-alarm-list')
-                  ) : (
-                    <p className="empty-state board-empty">
-                      None. Drag an alarm here to take it out of its group.
-                    </p>
-                  )}
-                </section>
-              ) : null}
-
-              {groups.length > 0 ? (
-                <ul className="board-groups" data-testid="folder-list">
-                  {groups.map((folder) => {
-                    const own = inSection(folder.id);
-                    return (
-                      <li
-                        key={folder.id}
-                        className="board-section"
+            {groups.length > 0 ? (
+              <ul className="board-groups" data-testid="folder-list">
+                {groups.map((folder) => {
+                  const own = inSection(folder.id);
+                  return (
+                    <li
+                      key={folder.id}
+                      className="board-section"
+                      data-folder-id={folder.id}
+                      {...dropZone(folder.id)}
+                    >
+                      {/*
+                        The header is the group's row: the framework finds a
+                        group by this row's text, which is why the tiles sit
+                        beside it rather than inside it.
+                      */}
+                      <div
+                        className="folder-row board-section-header"
+                        data-testid="folder-row"
                         data-folder-id={folder.id}
-                        {...dropZone(folder.id)}
                       >
-                        {/*
-                          The header is the group's row: the framework finds a
-                          group by this row's text, which is why the tiles sit
-                          beside it rather than inside it.
-                        */}
-                        <div
-                          className="folder-row board-section-header"
-                          data-testid="folder-row"
-                          data-folder-id={folder.id}
+                        <Link
+                          className="folder-link"
+                          to={`/folders/${folder.id}`}
+                          data-testid="folder-link"
                         >
-                          <Link
-                            className="folder-link"
-                            to={`/folders/${folder.id}`}
-                            data-testid="folder-link"
-                          >
-                            {folder.name}
-                          </Link>
-                          <span className="folder-counts" data-testid="folder-counts">
-                            {folder.alarmCount} alarm{folder.alarmCount === 1 ? '' : 's'},{' '}
-                            {folder.enabledCount} enabled
-                          </span>
-                          <RowMenu
-                            label={`Actions for ${folder.name}`}
-                            testId="folder-actions-button"
-                            items={[
-                              {
-                                label: 'Rename',
-                                onSelect: () => openRename(folder),
-                                testId: 'folder-rename-button',
-                              },
-                              {
-                                label: 'Delete',
-                                danger: true,
-                                onSelect: () => setPendingDelete(folder),
-                                testId: 'folder-delete-button',
-                              },
-                            ]}
-                          />
-                        </div>
-                        {own.length > 0 ? (
-                          tiles(own, GROUPED_TILE_IDS)
-                        ) : (
-                          <p className="empty-state board-empty">
-                            No alarms yet. Drag one here.
-                          </p>
-                        )}
-                      </li>
-                    );
-                  })}
-                </ul>
-              ) : (
-                <p className="empty-state" data-testid="folder-list-empty">
-                  No groups yet. Alarms work without one — make a group when you have
-                  enough to sort.
-                </p>
-              )}
-            </div>
-          )}
-        </section>
-      )}
+                          {folder.name}
+                        </Link>
+                        <span className="folder-counts" data-testid="folder-counts">
+                          {folder.alarmCount} alarm{folder.alarmCount === 1 ? '' : 's'},{' '}
+                          {folder.enabledCount} enabled
+                        </span>
+                        <RowMenu
+                          label={`Actions for ${folder.name}`}
+                          testId="folder-actions-button"
+                          items={[
+                            {
+                              label: 'Rename',
+                              onSelect: () => openRename(folder),
+                              testId: 'folder-rename-button',
+                            },
+                            {
+                              label: 'Delete',
+                              danger: true,
+                              onSelect: () => setPendingDelete(folder),
+                              testId: 'folder-delete-button',
+                            },
+                          ]}
+                        />
+                      </div>
+                      {own.length > 0 ? (
+                        tiles(own, GROUPED_TILE_IDS)
+                      ) : (
+                        <p className="empty-state board-empty">
+                          No alarms yet. Drag one here.
+                        </p>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <p className="empty-state" data-testid="folder-list-empty">
+                No groups yet. Alarms work without one — make a group when you have
+                enough to sort.
+              </p>
+            )}
+          </div>
+        )}
+      </section>
 
       <NameDialog
         open={renaming !== undefined}
