@@ -258,8 +258,10 @@ test framework's Playwright, scrolling scene by scene.
 Not taken: tabs or accordions, which would undo the one-idea-a-screen layout
 chosen the same day. Set aside by the owner: the review's objection to the
 public-sandbox banner, which it made without knowing the site is a public
-demo. Still wanted, and the next step: a short demo or animation after the
-hero showing a routine being made, which the owner had already planned.
+demo. Still wanted then: a short demo or animation after the hero showing a
+routine being made, which the owner had already planned. The demo became
+the first screen on 17 December 2026; see "The first screen: made in
+seconds" below. The animation is still to come.
 
 *Decided the same day, after a second review:*
 
@@ -311,6 +313,75 @@ mouse wheel, one notch a scene, through `chrome.gpuBenchmarking.smoothScrollBy`
 with `--enable-gpu-benchmarking`. Playwright's `mouse.wheel` and the DevTools
 wheel send trackpad-style deltas, so they cannot test a wheel: a trackpad
 scroll that travels less than half a screen springs back to its scene.
+
+**Those checks missed the sandbox notice, and the public site flickered.**
+Found on 17 December 2026 from the owner's photo of nudgely.ca. On any
+screen about 1000 px tall or more, the front page switched snapping on and
+off every frame, about ninety times a second, so the eye saw two layouts at
+once, the first scene in two places. A screenshot takes one frame, so it
+never showed. The snap check judged scenes by boxes that snapping itself
+stretches, and the stylesheet assumed 140 px above the first scene; the
+public site's sandbox notice (`DEMO_MODE`), which a local run never shows,
+adds 42 to 63 px. Snapping on, the first scene overflowed, so snapping went
+off; then everything fitted, so it went back on. It also hid the notice:
+the page rested on the Beta line, below it.
+
+Since then `useSceneSnap` measures what is above the first scene and judges
+only by what snapping does not change; the page rests at its very top, so
+the notice shows; and a decision that undoes itself six times in a second
+turns snapping off until the window changes size. **Check the front page
+with the sandbox notice showing:** in Playwright, answer `/api/v1/health`
+with `demoMode: true`.
+
+### The first screen: made in seconds
+
+*Decided 17 December 2026, the owner's pick from the layout samples canvas,
+because traffic is expected soon:* the front page's first screen is front
+page 4, "Made in seconds", with the day ring from front page 5 fitted in.
+Below it the page is as it was, which sample 4 kept. No app layout (A to E)
+has been chosen.
+
+- **The promise, then a routine being made.** The headline, its two lines and
+  the way in sit centred over a routine built with the wizard's own fields:
+  1, Basics (Study, Recall, "Close the book. What do you remember?"), and
+  2, Timing and Repetition (Now, every 30 minutes, until 18:00).
+- **3, Then it talks, is the day ring.** The owner liked it because it shows
+  a timeline of the day. The whole ring is a day, noon at the top; the
+  stretch from now until 18:00 is lit, with a dot for each of the fifteen
+  nudges, and the message in the middle. The demo pretends it is 10:30, and
+  the dots follow from that.
+- **Its example is new to the page, and has a study behind it.** The owner
+  asked for both the same day, and picked Recall from three offered:
+  testing yourself on what you have read beats reading it again (Roediger
+  and Karpicke, 2006: a week later, 61% recalled against 40%). It is also
+  the page's one example about focus rather than the body. The other two
+  were a chest opener every 30 minutes, the owner's own idea, where the
+  studies back short breaks at a computer but not the move itself; and a
+  fast minute on the stairs every 2 hours, from an observational study
+  (Stamatakis and others, 2022).
+- **It replaced two.** Hydration, "Drink some water." every 90 minutes, has
+  nothing behind it: thirst guides a healthy adult (Institute of Medicine,
+  2004), and eight glasses a day has no study (Valtin, 2002). A desk break,
+  "Stand up and walk." every 30 minutes, had studies, but the Intervals
+  pillar's "Stretch your legs" already said it. Moving that example up and
+  rewriting the pillar was done without asking, and undone the same day.
+  **Ask the owner before reusing an example the page already has, or
+  changing another part of the page to make room for one.**
+- **Step 3 is white like the other two, and only its title is coloured.**
+  The ring first came on sample 5's night-blue card; the owner chose the
+  same day to have it match steps 1 and 2, with "Then it talks" in the
+  accent indigo as its only emphasis.
+- **An illustration, not a form.** It is drawn with plain elements, hidden
+  from screen readers, which hear one sentence in its caption instead
+  (`LandingDemo.tsx`).
+- **It shows at once.** Nothing on the first screen fades in; only what is
+  scrolled to rises into place.
+- **It fits a laptop.** Its type and spacing grow with the screen's height,
+  so on a 1536 by 864 screen it fits under the sandbox notice and the page
+  still snaps. Shorter screens, such as 1440 by 790, scroll freely, as the
+  snapping rule above says they must.
+- A phone gets each step as a line, with the ring under them, as sample 4's
+  phone drew it; a tablet sets the ring beside its words.
 
 ### The alarm wizard and the way home
 

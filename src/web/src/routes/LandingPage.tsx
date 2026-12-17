@@ -2,15 +2,11 @@ import { useQuery } from '@tanstack/react-query';
 import { useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api/client';
+import { LandingDemo } from '../components/LandingDemo';
 import { Logo } from '../components/Logo';
 import { useReveal } from '../hooks/useReveal';
 import { useSceneSnap } from '../hooks/useSceneSnap';
-import {
-  EverywhereArt,
-  HeroArt,
-  SpeechArt,
-  SwitchingArt,
-} from '../components/Illustrations';
+import { EverywhereArt, SpeechArt, SwitchingArt } from '../components/Illustrations';
 
 const REPO_URL = 'https://github.com/TestNinja007/nujly';
 
@@ -102,11 +98,14 @@ export function LandingPage() {
     <main className="landing" ref={page} data-testid="landing-page">
       <p className="landing-beta" data-testid="landing-beta">
         <span className="landing-beta-tag">Beta</span>
-        nudgely is early and still changing. It is open source — the whole thing is{' '}
-        <a href={REPO_URL} target="_blank" rel="noreferrer" data-testid="landing-repo-link">
-          on GitHub
-        </a>
-        .
+        {/* One piece, so the line's gap falls after the tag and not before the full stop. */}
+        <span>
+          nudgely is early and still changing. It is open source — the whole thing is{' '}
+          <a href={REPO_URL} target="_blank" rel="noreferrer" data-testid="landing-repo-link">
+            on GitHub
+          </a>
+          .
+        </span>
       </p>
 
       <nav className="landing-nav" data-testid="landing-nav">
@@ -135,8 +134,13 @@ export function LandingPage() {
         </span>
       </nav>
 
-      <section className="landing-hero panel panel-blue">
-        <div className="landing-copy" data-reveal="0">
+      {/*
+        The first screen: the promise, the way in, and a routine being made
+        under them (LandingDemo). It shows at once; only what is scrolled to
+        rises into place.
+      */}
+      <section className="landing-hero panel panel-blue" data-testid="landing-hero">
+        <div className="landing-copy">
           {/*
             The owner's own idea, in their words: nudgely helps turn a quick,
             inspired thought into something done, and keeps you focused while
@@ -171,22 +175,20 @@ export function LandingPage() {
                 Sign in
               </Link>
             )}
+
+            {canRegister ? (
+              <p className="landing-cta-note" data-testid="landing-cta-note">
+                …and we&rsquo;ll nudge you in the right direction.
+              </p>
+            ) : (
+              <p className="landing-cta-note" data-testid="landing-registration-closed">
+                Sign-ups are closed on this instance.
+              </p>
+            )}
           </div>
-
-          {canRegister ? (
-            <p className="landing-cta-note" data-testid="landing-cta-note">
-              …and we&rsquo;ll nudge you in the right direction.
-            </p>
-          ) : (
-            <p className="landing-cta-note" data-testid="landing-registration-closed">
-              Sign-ups are closed on this instance.
-            </p>
-          )}
         </div>
 
-        <div className="landing-art" data-reveal="2">
-          <HeroArt />
-        </div>
+        <LandingDemo />
       </section>
 
       {/*
