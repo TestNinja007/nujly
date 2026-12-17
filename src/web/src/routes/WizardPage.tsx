@@ -62,6 +62,12 @@ interface WizardForm {
    * time, is what a draft keeps, so a draft resumed tomorrow still means now.
    */
   timeMode: 'now' | 'choose';
+  /**
+   * An alarm made with Now, opened to be edited, shows its time as a chosen
+   * one. This is that time: left as it is, the alarm stays as Now made it,
+   * its first ring one interval in; changed, it rings at the new time.
+   */
+  madeWithNowAt: string | null;
   timeOfDay: string;
   timezone: string;
   startDate: string;
@@ -92,6 +98,7 @@ function emptyForm(folderId: string): WizardForm {
     speechFinalText: '',
     speechVoice: 'female',
     timeMode: 'choose',
+    madeWithNowAt: null,
     timeOfDay: '07:00',
     timezone: DEFAULT_TIMEZONE,
     // Today where the alarm is, not in UTC, which is already tomorrow in the
@@ -119,6 +126,7 @@ function formFromAlarm(alarm: Alarm): WizardForm {
     speechFinalText: alarm.speechFinalText ?? '',
     speechVoice: alarm.speechVoice ?? 'female',
     timeMode: 'choose',
+    madeWithNowAt: alarm.startsNow ? alarm.timeOfDay : null,
     timeOfDay: alarm.timeOfDay,
     timezone: alarm.timezone,
     startDate: alarm.startDate,
@@ -138,6 +146,11 @@ function formFromAlarm(alarm: Alarm): WizardForm {
 /** The form with Now resolved to the time of day at that instant. */
 function withTimeAt(form: WizardForm, instant: Date): WizardForm {
   return form.timeMode === 'now' ? { ...form, timeOfDay: timeOfDayAt(instant, form.timezone) } : form;
+}
+
+/** Whether it starts as Now does: its start passes in silence when it repeats. */
+function startsNowOf(form: WizardForm): boolean {
+  return form.timeMode === 'now' || form.timeOfDay === form.madeWithNowAt;
 }
 
 /** The request body, with the end mode collapsed into the two exclusive fields. */
@@ -165,6 +178,7 @@ function toPayload(form: WizardForm) {
     repeatUnit: form.repeatWithinDay ? form.repeatUnit : null,
     rule: form.rule,
     selfDestruct: form.selfDestruct,
+    startsNow: startsNowOf(form),
   };
 }
 
@@ -704,6 +718,12 @@ export function WizardPage({ mode }: { mode: 'create' | 'edit' }) {
                     aria-describedby={fieldError('timeOfDay') ? 'alarm-time-error' : undefined}
                     data-testid="alarm-time-input"
                   />
+                  {form.repeatWithinDay && form.timeOfDay === form.madeWithNowAt ? (
+                    <p className="field-hint" data-testid="alarm-time-made-with-now-hint">
+                      Made with Now, so its first ring is one interval after this time. Choose
+                      a different time and it rings at that time.
+                    </p>
+                  ) : null}
                 </>
               )}
               {fieldError('timeOfDay') ? (
@@ -869,6 +889,7 @@ export function WizardPage({ mode }: { mode: 'create' | 'edit' }) {
                   : null,
                 repeatUnit: form.repeatWithinDay ? form.repeatUnit : null,
                 rule: form.rule,
+                startsNow: startsNowOf(timing),
               }}
             />
           </>

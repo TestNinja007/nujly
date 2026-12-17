@@ -565,16 +565,39 @@ under the parts that are. From the top:
   next while anything is due.
 - **Then E's group cards,** each tinted its group's colour.
 - **Inside a group, each alarm is one of C's cards:** its name, what it does,
-  a bar drawing its pattern, and two quick actions, **play** and an **on/off
-  switch**.
+  a bar drawing its pattern, and one quick action, **play**.
 
-**Play starts the alarm now.** Its pattern runs from the press, and nothing
-rings at the press: "every 45 minutes, three times", pressed at 13:10, reminds
-at 13:55, 14:40 and 15:25. The saved schedule stays as it was, and Stop ends
-the run. Alarms get runs for this, as sequences have, and a sequence's play is
-its Activate. "Ring it once now" was offered and not chosen. Whether the
-wizard's Now should count its reminders the same way is still open; see
-"Waiting on a person rather than on code".
+**Play starts the alarm as if now were its start time.** The saved schedule
+stays as it was, and Stop ends the run. What happens at the press follows
+from how the alarm was set up; in the owner's words, play rings at once "only
+if that alarm was configured to start with a ring":
+
+- **Set for a time:** it rings at its start, so play rings at the press, and
+  that ring counts toward its number of times. "Every 45 minutes, three
+  times", pressed at 13:10, rings at 13:10, 13:55 and 14:40.
+- **Set to Now:** its first ring comes one interval after saving, so play's
+  comes one interval after the press: 13:55, 14:40 and 15:25.
+
+Whether the alarm repeats makes no difference: one set for 07:00 rings once.
+Play works on an alarm that is turned off, since off only stops it ringing by
+itself. Alarms get runs for this, as sequences have, and a sequence's play is
+its Activate. "Ring it once now" was offered and not chosen. So that play can
+tell the two apart, the app remembers which alarms were set to Now; until
+then it saved Now as a plain time.
+
+**The card has no on/off switch.** Turning an alarm on or off stays in its ⋯
+menu, and an alarm that is off is drawn differently. The switch was chosen
+with play earlier the same day and dropped later that day, the owner's choice
+on a recommendation: beside play, on and playing looked alike, and play is
+what nudgely is for. It can come back when scheduled alarms matter more,
+perhaps as one switch for a whole group.
+
+*Decided later the same day:* **the wizard's Now counts its rings the same
+way.** It rings as many times as set, the first one interval after saving, as
+play does from the press. Until then the count began at the minute of saving,
+already past and never rung, so "Now, every 45 minutes, after 3" rang twice.
+Found on 13 December 2026, while checking the front page's example against the
+app.
 
 **Each group keeps a colour:** one of nine, or any other picked with a hue
 slider. A new group takes the next of the nine not in use.
@@ -613,6 +636,35 @@ seen them:
   and Up next sit side by side.
 - Administrators' item in the initials' menu is called **Accounts**, the
   heading of the page it opens.
+
+**Play was built on 17 December 2026,** on the tiles until the alarm cards
+come: a play button on each tile, which turns to Stop while its alarm plays, a
+Running card for an alarm as for a sequence, and Now's count. These were
+chosen while building it, and the owner had not yet seen them:
+
+- **A run is one day of the alarm's pattern, laid out from the press,** in
+  elapsed time, with the window's length kept: "every 45 minutes from 09:00
+  to 17:00", played at 20:00, rings until 03:30. A number of times caps it.
+- **While an alarm plays, its own scheduled rings wait** from the press until
+  its last ring, so the two never interleave.
+- **A run stays open 30 seconds after its last ring,** so the browser's poll
+  can still hand that ring over. Playing again is refused until every ring
+  has come due, and then starts afresh.
+- **Now's silent start applies on every day the alarm is scheduled,** not
+  only the first: one made with Now at 13:10 rings from 13:55 each day.
+- **An alarm made with Now whose window holds no ring is refused** when
+  saved: one made at 16:50, every 45 minutes until 17:00, would never ring.
+- **A run follows edits made while it plays,** since its rings are worked out
+  from the alarm as it is now.
+- **A self-destructing alarm is not removed while it plays.**
+- **The API says play and stop,** `/alarms/{id}/play` and `/stop`, not
+  activate, which reads as turning it on.
+- **An alarm made with Now, opened in the wizard, keeps Now until its time is
+  changed,** and says so under the time.
+- **A play that rings once shows no Running card:** its ring comes at the
+  press, so there is nothing to wait for.
+
+No test case covers play or Now's count; those are the owner's to write.
 
 ## Deployment
 
@@ -812,14 +864,6 @@ Deactivate should offer beyond stopping immediately.
 (`src/api/src/auth/verification.ts`, `passwordReset.ts`). No documented rule
 says otherwise, so it is not a defect; it should be a decision. The reasoning
 both ways is in the test that pins the current behaviour.
-
-**An alarm set to Now that ends "after N" rings N−1 times.** The count starts
-at the series' first occurrence (`occurrencesFor` in the engine), and with Now
-that is the minute of saving, already past and never rung. So "Now, every
-45 minutes, after 3" rings twice. A sequence started with Activate counts its
-rings and does the after-lunch routine as meant, so that is what to use today.
-Whether Now should count from the first ring is the owner's call. Found on
-13 December 2026, while checking the front page's example against the app.
 
 ### Running it locally
 

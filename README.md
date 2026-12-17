@@ -258,10 +258,20 @@ check is a convenience, not the enforcement.
 The wizard's second step, **Timing**, sets the time of day one of two ways.
 **Choose a time** is the default and takes the time from the field. **Now**
 takes the time at the moment the alarm is saved, read in the alarm's own time
-zone, so it first rings at its next time after that: one repeat later, or the
-same time tomorrow. A draft keeps the choice rather than the time, so a draft
-resumed later still means the moment it is saved. Either way the server
-receives an ordinary `HH:mm`.
+zone. A draft keeps the choice rather than the time, so a draft resumed later
+still means the moment it is saved.
+
+An alarm made with Now that repeats within the day rings one interval after
+that moment, and as many times as it is set to: "Now, every 45 minutes, three
+times", saved at 13:10, rings at 13:55, 14:40 and 15:25. Its start passes in
+silence on every day it is scheduled, not only the first. One that does not
+repeat rings at that time the next day, since that minute has already passed.
+
+The server receives an ordinary `HH:mm`, and `startsNow: true` for an alarm
+made with Now. An edit that leaves `startsNow` out keeps what the alarm had. In
+the wizard, an alarm made with Now keeps it until its time is changed, and says
+so under the time. An alarm made with Now whose window ends before its first
+ring is refused: 422 on `endTimeOfDay`, code `no_ring_in_window`.
 
 The default start date is today in the alarm's time zone. It used to be today
 in UTC, which west of Greenwich is already tomorrow in the evening.
@@ -294,20 +304,45 @@ same search as a dialog, on any page.
 
 Under the box, two cards appear only when they have something to show:
 
-- **Running**, while a sequence runs. It shows the step under way, the pass
-  drawn as a bar, a ring counting down to the next step, and **Stop**.
+- **Running**, while a sequence runs or an alarm plays. For a sequence it shows
+  the step under way, the pass drawn as a bar, a ring counting down to the next
+  step, and **Stop**. For an alarm it shows which ring is next and of how many,
+  the run drawn as a bar, a ring counting down to the next ring, and **Stop**.
 - **Up next**: the next five alarms due within a day, each at its next ring.
 
 Below them, every alarm is a tile, in a section per group, with the alarms in no
 group first (R-20). Drag a tile onto another section to move it into that group,
-or onto **Not in a group** to take it out (R-33). Click a tile to open it. Each
-tile's menu does the same without dragging, which needs a mouse: **Edit**,
-**Turn on** or **Turn off**, **Move to** each other group, **Take out of its
-group**, and **Delete**.
+or onto **Not in a group** to take it out (R-33). Click a tile to open it, or
+press its **play** button to play it now; see "Play" below. Each tile's menu
+does the same without dragging, which needs a mouse: **Edit**, **Turn on** or
+**Turn off**, **Move to** each other group, **Take out of its group**, and
+**Delete**.
 
 A move shows at once. It goes back if the server refuses it, typically because
 the name is taken in that group (R-09) or among the alarms in no group (R-21),
 and the server's reason is shown.
+
+### Play
+
+A tile's play button plays its alarm now, as if now were its start time. The
+saved schedule stays as it is, and **Stop**, on the tile or on the Running
+card, ends the run.
+
+- An alarm set for a time rings at the press, and that ring counts: "every 45
+  minutes, three times", pressed at 13:10, rings at 13:10, 13:55 and 14:40.
+- An alarm made with Now rings one interval after the press: 13:55, 14:40 and
+  15:25.
+- One that does not repeat rings once, at the press.
+
+A run is one day of the alarm's pattern, laid out from the press: "every 45
+minutes from 09:00 to 17:00", played at 20:00, rings every 45 minutes until
+03:30. A number of times caps it. Play works on an alarm that is turned off,
+since off only stops it ringing by itself.
+
+While an alarm plays, its own scheduled rings wait until its last ring, so the
+two never interleave. Playing it again is refused (409) until its last ring has
+come due; after that, play starts a fresh run. A run's rings follow edits made
+while it plays. A self-destructing alarm is not removed while it plays.
 
 ### Repeating within a day
 
@@ -551,7 +586,9 @@ occurrence sits in its own day:
 | `{remaining}` | how many are left after this one |
 
 `speechFinalText` replaces it on the last occurrence of the day, which is what
-makes "last warning" read naturally rather than "third warning".
+makes "last warning" read naturally rather than "third warning". For an alarm
+that is playing, the tokens count the run's rings instead, and the last of them
+says `speechFinalText`.
 
 So one alarm firing three times, written once:
 
@@ -566,9 +603,10 @@ still says the right thing if it later fires five times.
 Unknown tokens are left as written rather than blanked, so a typo is audible
 instead of silently eating part of the sentence.
 
-`GET /me/upcoming` carries `indexInDay` and `countInDay` for this. `countInDay`
-is the total for that day even when the requested window clips it: being third
-of five should not become third of two because someone asked a narrow question.
+`GET /me/upcoming` carries `indexInDay` and `countInDay` for this, and
+`indexInRun` and `countInRun` on a playing alarm's rings. `countInDay` is the
+total for that day even when the requested window clips it: being third of five
+should not become third of two because someone asked a narrow question.
 
 **Gender is a preference, not a guarantee.** `SpeechSynthesisVoice` exposes only
 `voiceURI`, `name`, `lang`, `localService` and `default` — there is no gender
@@ -671,7 +709,9 @@ going down does not take the main API with it — the lesson of DEF-02.
 
 While the app is open in a tab, alarms raise native notifications on Windows and
 macOS. The page polls `GET /me/upcoming` every 30 seconds, sets a timer for
-anything due within the next two minutes, and fires it.
+anything due within the next two minutes, and fires it: an alarm's own ring, a
+running sequence's step, or a ring of an alarm that is playing. Play and Stop
+ask again at once, so a ring at the press is not left for the next poll.
 
 This is **not** push. Nothing arrives once the browser is closed. Real push would
 need a service worker and a server awake around the clock, which a free instance
@@ -694,8 +734,8 @@ data-upcoming-count="3"
 ```
 
 Occurrences that have already fired are remembered in `localStorage`, keyed by
-alarm and instant, so a reload cannot repeat them. Entries older than a day are
-pruned.
+alarm and instant, or for a sequence's step or a played ring by its run and
+instant, so a reload cannot repeat them. Entries older than a day are pruned.
 
 ## Error shape
 
@@ -725,6 +765,8 @@ Every non-2xx response uses one envelope:
 | GET/POST | `/alarms` | Filters: `folderId`, `enabled`, `q`, `sort`, `page`, `pageSize`. |
 | GET/PUT/DELETE | `/alarms/{id}` | |
 | POST | `/alarms/{id}/enable`, `/alarms/{id}/disable` | Does **not** run the R-08 check. |
+| POST | `/alarms/{id}/play` | Plays it now, as if now were its start time, on or off. 409 while it is already playing, or if it has nothing to ring. |
+| POST | `/alarms/{id}/stop` | Ends its run. 204 whether or not it was playing. |
 | POST | `/alarms/bulk-enable` | `{ ids, enabled }`, all-or-nothing. |
 | POST | `/alarms/preview` | Unsaved schedule in, occurrences out. Nothing persisted. |
 | GET | `/alarms/{id}/occurrences` | `from`, `to`, `limit`. `to - from` may not exceed 366 days. |
@@ -733,7 +775,7 @@ Every non-2xx response uses one envelope:
 | PATCH | `/me/profile` | Changes the display name. |
 | PUT | `/me/password` | Changes the password, given the current one. |
 | DELETE | `/me` | Deletes the account and everything in it. Needs `?confirm=true` and the password. |
-| GET | `/me/upcoming` | Occurrences due soon across every enabled alarm, for the notification scheduler. |
+| GET | `/me/upcoming` | Occurrences due soon across every enabled alarm, the steps of running sequences, and the rings of playing alarms (`runRings`, with every run in `alarmRuns`), for the notification scheduler. A playing alarm's own occurrences wait until its run ends. |
 | GET | `/health` | Always mounted, whatever `TEST_SUPPORT` is set to (T-04). |
 | GET | `/openapi.json` | OpenAPI 3.1, generated from the schemas the server validates with. |
 

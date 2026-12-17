@@ -2,6 +2,7 @@ import { useState, type DragEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router-dom';
 import { ApiError, api } from '../api/client';
+import { upNextList } from '../api/queries';
 import { alarmMoveBody, type Alarm, type AlarmList, type Folder } from '../api/types';
 import {
   ALARM_DRAG_TYPE,
@@ -16,6 +17,9 @@ import { RowMenu, type RowMenuItem } from '../components/RowMenu';
 import { useToast } from '../components/Toaster';
 import { DashboardStart } from '../components/DashboardStart';
 import { NowAndNext } from '../components/NowAndNext';
+import { useAlarmRuns } from '../hooks/useAlarmRuns';
+import { useNow } from '../hooks/useNow';
+import { isPlaying } from '../lib/alarmRun';
 
 /** Every alarm on the board, across all the groups and none. */
 const BOARD_KEY = ['alarms', 'board'] as const;
@@ -65,6 +69,13 @@ export function FoldersPage() {
    * its owner decides otherwise.
    */
   const board = useQuery({ queryKey: BOARD_KEY, queryFn: fetchEveryAlarm });
+  // What is playing, from the poll the Running card reads, so a tile's play
+  // turns to stop and back with the card.
+  const upcoming = useQuery({ ...upNextList, refetchInterval: 60_000 });
+  const runs = useAlarmRuns();
+  const runOf = new Map((upcoming.data?.alarmRuns ?? []).map((run) => [run.alarmId, run]));
+  // Read often while something plays, so play comes back once its last ring has rung.
+  const now = useNow(runOf.size > 0 ? 5_000 : 60_000);
 
   const groups = folders.data?.items ?? [];
   const groupNameById = new Map(groups.map((item) => [item.id, item.name]));
@@ -281,6 +292,13 @@ export function FoldersPage() {
             menuItems={tileMenu(alarm)}
             onDragStart={setDragged}
             onDragEnd={endDrag}
+            playing={isPlaying(runOf.get(alarm.id), now)}
+            starting={
+              (runs.play.isPending && runs.play.variables?.id === alarm.id) ||
+              (runs.stop.isPending && runs.stop.variables?.id === alarm.id)
+            }
+            onPlay={(played) => runs.play.mutate(played)}
+            onStop={(stopped) => runs.stop.mutate(stopped)}
           />
         ))}
       </ul>

@@ -10,6 +10,7 @@ import { clock } from '../clock.js';
 import { query, queryOne } from '../db/pool.js';
 import { notFound, validationError } from '../errors.js';
 import type { AlarmRow } from '../domain/mappers.js';
+import { heldByRun, playingAlarms, ringsDue, toAlarmRun } from '../domain/alarmRuns.js';
 import { conflictsInFolder, specFromRow, CONFLICT_WINDOW_DAYS } from '../domain/conflicts.js';
 import { validateSchedule } from '../domain/validation.js';
 import { nextOccurrence, occurrencesFor, placedOccurrencesFor } from '../recurrence/engine.js';
@@ -36,7 +37,7 @@ const ALARM_COLUMNS = `
   a.start_date, a.end_date, a.end_time, a.end_after_occurrences,
   a.speech_text, a.speech_final_text, a.speech_voice,
   a.end_time_of_day, a.repeat_every, a.repeat_unit,
-  a.rule, a.created_at, a.updated_at
+  a.rule, a.starts_now, a.created_at, a.updated_at
 `;
 
 function parseInstant(value: string | undefined, field: string): Date | undefined {
@@ -223,6 +224,7 @@ export async function occurrenceRoutes(app: FastifyInstance): Promise<void> {
             repeatEvery: request.body.repeatEvery ?? null,
             repeatUnit: request.body.repeatUnit ?? null,
             rule: normaliseRule(request.body.rule),
+            startsNow: request.body.startsNow ?? false,
           },
           { from, limit: request.body.limit ?? 10 },
         ),
@@ -238,7 +240,9 @@ export async function occurrenceRoutes(app: FastifyInstance): Promise<void> {
         summary: 'Occurrences due soon across every enabled alarm',
         description:
           'What the browser polls in order to raise a notification when an alarm ' +
-          'comes due. Disabled alarms are ignored, as are alarms in other people’s folders.',
+          'comes due: the enabled alarms’ own rings, the steps of running sequences, ' +
+          'and the rings of alarms that are playing, which play whether turned on or ' +
+          'off. Alarms in other people’s folders are never included.',
         tags: ['occurrences'],
         querystring: UpcomingQuerySchema,
         response: { 200: UpcomingListSchema, ...errorResponses },
@@ -248,6 +252,8 @@ export async function occurrenceRoutes(app: FastifyInstance): Promise<void> {
       const withinMinutes = request.query.withinMinutes ?? 60;
       const now = clock.now();
       const until = new Date(now.getTime() + withinMinutes * 60 * 1000);
+      const playing = await playingAlarms(request.user!.id, now);
+      const runOf = new Map(playing.map((run) => [run.alarm.id, run]));
 
       const rows = (
         await query<AlarmRow & { folder_name: string | null }>(
@@ -279,6 +285,8 @@ export async function occurrenceRoutes(app: FastifyInstance): Promise<void> {
             }),
           ),
         )
+        // An alarm that is playing rings as played, and its own rings wait.
+        .filter((item) => !heldByRun(runOf.get(item.alarmId), item.utc))
         // Soonest first, so a client that takes only the head of the list
         // still gets the next thing to fire.
         .sort((left, right) => left.utc.localeCompare(right.utc))
@@ -287,6 +295,8 @@ export async function occurrenceRoutes(app: FastifyInstance): Promise<void> {
       return {
         items,
         sequenceSteps: await upcomingSequenceSteps(request.user!.id, now, until),
+        runRings: ringsDue(playing, now, until),
+        alarmRuns: playing.map(toAlarmRun),
         now: now.toISOString(),
         withinMinutes,
       };

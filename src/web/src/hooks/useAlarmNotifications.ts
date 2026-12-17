@@ -4,7 +4,12 @@ import { api } from '../api/client';
 import { say, stopSaying } from '../lib/audioSpeech';
 import { speechFor } from '../lib/speechTemplate';
 import { ringClock } from '../lib/when';
-import type { UpcomingList, UpcomingOccurrence, UpcomingStep } from '../api/types';
+import type {
+  UpcomingList,
+  UpcomingOccurrence,
+  UpcomingRunRing,
+  UpcomingStep,
+} from '../api/types';
 
 /**
  * Raises a desktop notification when an alarm comes due, for as long as the app
@@ -90,11 +95,12 @@ function loadFired(): Set<string> {
 
 function saveFired(fired: Set<string>): void {
   // Anything more than a day old can never come round again, so it is dropped
-  // rather than left to grow without limit.
+  // rather than left to grow without limit. The instant ends every key; read
+  // from the first colon, as it was, a step's key began with its run's id and
+  // never parsed, so every step ever fired was kept.
   const cutoff = Date.now() - 24 * 60 * 60 * 1000;
   const kept = [...fired].filter((key) => {
-    const utc = key.slice(key.indexOf(':') + 1);
-    const at = Date.parse(utc);
+    const at = Date.parse(key.match(/\d{4}-\d{2}-\d{2}T.*$/)?.[0] ?? '');
     return Number.isNaN(at) || at >= cutoff;
   });
   writeStorage(FIRED_STORAGE_KEY, JSON.stringify(kept));
@@ -112,6 +118,33 @@ const keyFor = (occurrence: UpcomingOccurrence) => `${occurrence.alarmId}:${occu
  * per cycle and its id does not change.
  */
 const stepKeyFor = (step: UpcomingStep) => `step:${step.runId}:${step.utc}`;
+
+/*
+ * A ring of an alarm that is playing: by its run, like a step, so playing it
+ * again rings afresh rather than as something already fired.
+ */
+const ringKeyFor = (ring: UpcomingRunRing) => `run:${ring.runId}:${ring.utc}`;
+
+/**
+ * A run's ring as an occurrence, so it is said and shown the same way. Its
+ * place is in the run: "{n} of {total}" counts the rings the press started,
+ * and the closing message is said on the last of them.
+ */
+const asOccurrence = (ring: UpcomingRunRing): UpcomingOccurrence => ({
+  alarmId: ring.alarmId,
+  alarmName: ring.alarmName,
+  folderId: ring.folderId,
+  folderName: ring.folderName,
+  timezone: ring.timezone,
+  note: ring.note,
+  speechText: ring.speechText,
+  speechFinalText: ring.speechFinalText,
+  speechVoice: ring.speechVoice,
+  indexInDay: ring.indexInRun,
+  countInDay: ring.countInRun,
+  utc: ring.utc,
+  local: ring.local,
+});
 
 function currentPermission(): NotificationPermissionState {
   if (typeof window === 'undefined' || !('Notification' in window)) return 'unsupported';
@@ -167,8 +200,7 @@ export function useAlarmNotifications() {
     refetchIntervalInBackground: true,
   });
 
-  const show = useCallback((occurrence: UpcomingOccurrence) => {
-    const key = keyFor(occurrence);
+  const show = useCallback((occurrence: UpcomingOccurrence, key = keyFor(occurrence)) => {
     if (fired.current.has(key)) return;
 
     fired.current.add(key);
@@ -253,6 +285,7 @@ export function useAlarmNotifications() {
     const live = new Set([
       ...upcoming.data.items.map(keyFor),
       ...upcoming.data.sequenceSteps.map(stepKeyFor),
+      ...upcoming.data.runRings.map(ringKeyFor),
     ]);
     for (const [key, timer] of timers.current) {
       if (live.has(key)) continue;
@@ -298,6 +331,27 @@ export function useAlarmNotifications() {
         timers.current.delete(key);
         publishArmed();
         showStep(step);
+      }, Math.max(0, delay));
+
+      timers.current.set(key, timer);
+    }
+
+    /*
+     * And for the rings of an alarm that is playing. Stopping it makes them
+     * stop appearing, which disarms them as above. Its own rings, which wait
+     * while it plays, are simply not offered until it is over.
+     */
+    for (const ring of upcoming.data.runRings) {
+      const key = ringKeyFor(ring);
+      if (fired.current.has(key) || timers.current.has(key)) continue;
+
+      const delay = Date.parse(ring.utc) - Date.now();
+      if (delay > LOOKAHEAD_MS) continue;
+
+      const timer = window.setTimeout(() => {
+        timers.current.delete(key);
+        publishArmed();
+        show(asOccurrence(ring), key);
       }, Math.max(0, delay));
 
       timers.current.set(key, timer);

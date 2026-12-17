@@ -8,6 +8,7 @@ import { config } from '../config.js';
 import { isUniqueViolation, query, queryOne } from '../db/pool.js';
 import { conflict, notFound } from '../errors.js';
 import { toAlarm, type AlarmRow } from '../domain/mappers.js';
+import { startRun, stopRun, toAlarmRun } from '../domain/alarmRuns.js';
 import { findCollision, specFromRow } from '../domain/conflicts.js';
 import { assertCanAddAlarm, assertScheduleAllowed, tierOf } from '../domain/tiers.js';
 import { validateSchedule } from '../domain/validation.js';
@@ -15,6 +16,7 @@ import { nextOccurrence } from '../recurrence/engine.js';
 import { normaliseRule } from '../schemas/rule.js';
 import {
   AlarmListSchema,
+  AlarmRunSchema,
   AlarmSchema,
   CreateAlarmBodySchema,
   BulkEnableBodySchema,
@@ -32,7 +34,7 @@ const ALARM_COLUMNS = `
   a.start_date, a.end_date, a.end_time, a.end_after_occurrences,
   a.speech_text, a.speech_final_text, a.speech_voice,
   a.end_time_of_day, a.repeat_every, a.repeat_unit,
-  a.rule, a.self_destruct, a.created_at, a.updated_at
+  a.rule, a.self_destruct, a.starts_now, a.created_at, a.updated_at
 `;
 
 /** Loads an alarm only if the caller owns it. */
@@ -96,8 +98,13 @@ async function assertNoCollision(
  * list, and it is gone. A background timer would make the same test wait.
  */
 async function sweepSelfDestructed(userId: string): Promise<void> {
+  // One that is playing stays until its run is over, or the run would go with it.
   const candidates = await query<AlarmRow>(
-    `SELECT ${ALARM_COLUMNS} FROM alarms a WHERE a.user_id = $1 AND a.self_destruct = true`,
+    `SELECT ${ALARM_COLUMNS} FROM alarms a
+      WHERE a.user_id = $1 AND a.self_destruct = true
+        AND NOT EXISTS (
+          SELECT 1 FROM alarm_runs r WHERE r.alarm_id = a.id AND r.ended_at IS NULL
+        )`,
     [userId],
   );
   if (candidates.rows.length === 0) return;
@@ -280,6 +287,7 @@ export async function alarmRoutes(app: FastifyInstance): Promise<void> {
           repeatEvery: request.body.repeatEvery ?? null,
           repeatUnit: request.body.repeatUnit ?? null,
           rule: normaliseRule(request.body.rule),
+          startsNow: request.body.startsNow ?? false,
         });
       }
 
@@ -292,8 +300,8 @@ export async function alarmRoutes(app: FastifyInstance): Promise<void> {
                                start_date, end_date, end_time, end_after_occurrences,
                                speech_text, speech_final_text, speech_voice,
                                end_time_of_day, repeat_every, repeat_unit, rule,
-                               self_destruct, created_at, updated_at)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $21)`,
+                               self_destruct, starts_now, created_at, updated_at)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $22)`,
           [
             id,
             request.user!.id,
@@ -315,6 +323,7 @@ export async function alarmRoutes(app: FastifyInstance): Promise<void> {
             request.body.repeatUnit ?? null,
             JSON.stringify(normaliseRule(request.body.rule)),
             request.body.selfDestruct ?? false,
+            request.body.startsNow ?? false,
             now,
           ],
         );
@@ -362,7 +371,11 @@ export async function alarmRoutes(app: FastifyInstance): Promise<void> {
 
       const folderId = request.body.folderId ?? null;
       await assertOwnsFolder(request.user!.id, folderId);
-      const { timezone } = validateSchedule(request.body);
+      // Left out, Now stays as the alarm had it, and the window is judged so.
+      const { timezone } = validateSchedule({
+        ...request.body,
+        startsNow: request.body.startsNow ?? existing.starts_now,
+      });
 
       const tier = await tierOf(request.user!.id);
       assertScheduleAllowed(tier, request.body);
@@ -387,6 +400,7 @@ export async function alarmRoutes(app: FastifyInstance): Promise<void> {
             repeatEvery: request.body.repeatEvery ?? null,
             repeatUnit: request.body.repeatUnit ?? null,
             rule: normaliseRule(request.body.rule),
+            startsNow: request.body.startsNow ?? existing.starts_now,
           },
           request.params.id,
         );
@@ -400,8 +414,8 @@ export async function alarmRoutes(app: FastifyInstance): Promise<void> {
                   end_after_occurrences = $9, speech_text = $10,
                   speech_final_text = $11, speech_voice = $12,
                   end_time_of_day = $13, repeat_every = $14, repeat_unit = $15,
-                  rule = $16, self_destruct = $17, updated_at = $18
-            WHERE id = $19`,
+                  rule = $16, self_destruct = $17, starts_now = $18, updated_at = $19
+            WHERE id = $20`,
           [
             folderId,
             request.body.name.trim(),
@@ -420,6 +434,7 @@ export async function alarmRoutes(app: FastifyInstance): Promise<void> {
             request.body.repeatUnit ?? null,
             JSON.stringify(normaliseRule(request.body.rule)),
             request.body.selfDestruct ?? existing.self_destruct,
+            request.body.startsNow ?? existing.starts_now,
             clock.now(),
             request.params.id,
           ],
@@ -532,4 +547,55 @@ export async function alarmRoutes(app: FastifyInstance): Promise<void> {
       },
     );
   }
+
+  app.post<{ Params: IdParams }>(
+    '/alarms/:id/play',
+    {
+      schema: {
+        summary: 'Play an alarm now, as if now were its start time',
+        description:
+          'Runs one day of the alarm from this instant: the same rings, the same ' +
+          'spacing, measured from the press. Set for a time, it rings at once; made ' +
+          'with Now and repeating, its first ring is one interval in. A count caps ' +
+          'the run and includes the ring at the press. The alarm itself is not ' +
+          'changed, and it plays whether it is turned on or off. While it plays, ' +
+          'its own rings wait. Playing an alarm that is already playing is a ' +
+          'conflict until every ring of that run has come due.',
+        tags: ['alarms'],
+        params: IdParamsSchema,
+        response: { 201: AlarmRunSchema, ...errorResponses },
+      },
+    },
+    async (request, reply) => {
+      const alarm = await loadAlarm(request.user!.id, request.params.id);
+      if (!alarm) throw notFound('Alarm');
+
+      const playing = await startRun(request.user!.id, alarm, clock.now());
+      reply.status(201);
+      return toAlarmRun(playing);
+    },
+  );
+
+  app.post<{ Params: IdParams }>(
+    '/alarms/:id/stop',
+    {
+      schema: {
+        summary: 'Stop an alarm playing',
+        description:
+          'Ends the run in progress. An alarm that is not playing is left alone ' +
+          'rather than reported as an error, so pressing stop twice is harmless.',
+        tags: ['alarms'],
+        params: IdParamsSchema,
+        response: { 204: Type.Null(), ...errorResponses },
+      },
+    },
+    async (request, reply) => {
+      const alarm = await loadAlarm(request.user!.id, request.params.id);
+      if (!alarm) throw notFound('Alarm');
+
+      await stopRun(request.user!.id, alarm.id, clock.now());
+      reply.status(204);
+      return null;
+    },
+  );
 }

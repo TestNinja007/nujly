@@ -69,6 +69,8 @@ export const AlarmSchema = Type.Object(
     ]),
     rule: RuleSchema,
     selfDestruct: Type.Boolean(),
+    /** Made with the wizard's Now; see `startsNow` on the request body. */
+    startsNow: Type.Boolean(),
     createdAt: TimestampSchema,
     updatedAt: TimestampSchema,
   }
@@ -117,6 +119,15 @@ const scheduleProperties = {
    * made for one specific moment, that is just after the moment.
    */
   selfDestruct: Type.Optional(Type.Boolean()),
+  /**
+   * Made with Now: timeOfDay is the moment it was saved, which passes in
+   * silence. Repeating within the day, it first rings one interval later and
+   * counts its rings from there, and play does the same from the press.
+   * Without a repeat it rings at its start either way. Defaults to false, an
+   * alarm set for a time, which rings at its start; an update that leaves it
+   * out keeps what the alarm had.
+   */
+  startsNow: Type.Optional(Type.Boolean()),
 };
 
 export const CreateAlarmBodySchema = Type.Object(
@@ -248,7 +259,55 @@ export const UpcomingOccurrenceSchema = Type.Object({
   local: Type.String(),
 });
 
+/**
+ * One press of play: an alarm run as if the press were its start time.
+ *
+ * Its rings are evenly spaced, so three numbers give them all: the first at
+ * `firstRingAt`, then one every `everySeconds`, `ringCount` in all, the last
+ * at `endsAt`.
+ */
+export const AlarmRunSchema = Type.Object({
+  id: UuidSchema,
+  alarmId: UuidSchema,
+  alarmName: Type.String(),
+  folderId: Type.Union([UuidSchema, Type.Null()]),
+  folderName: Type.Union([Type.String(), Type.Null()]),
+  startedAt: TimestampSchema,
+  firstRingAt: TimestampSchema,
+  /** Null when it rings once. */
+  everySeconds: Type.Union([Type.Integer(), Type.Null()]),
+  ringCount: Type.Integer(),
+  endsAt: TimestampSchema,
+});
+export type AlarmRun = Static<typeof AlarmRunSchema>;
+
+/**
+ * A ring of an alarm that is playing. An occurrence's fields, so the browser
+ * says and shows it the same way, with its place in the run rather than in
+ * its day.
+ */
+export const UpcomingRunRingSchema = Type.Object({
+  runId: UuidSchema,
+  alarmId: UuidSchema,
+  alarmName: Type.String(),
+  folderId: Type.Union([UuidSchema, Type.Null()]),
+  folderName: Type.Union([Type.String(), Type.Null()]),
+  timezone: Type.String(),
+  note: Type.Union([Type.String(), Type.Null()]),
+  speechText: Type.Union([Type.String(), Type.Null()]),
+  speechFinalText: Type.Union([Type.String(), Type.Null()]),
+  speechVoice: Type.Union([Type.Literal('male'), Type.Literal('female'), Type.Null()]),
+  indexInRun: Type.Integer(),
+  countInRun: Type.Integer(),
+  utc: Type.String(),
+  local: Type.String(),
+});
+
 export const UpcomingListSchema = Type.Object({
+  /**
+   * The enabled alarms' own rings. While an alarm plays, its own rings wait
+   * until the run is over, so the two never sound at once.
+   */
   items: Type.Array(UpcomingOccurrenceSchema),
   /**
    * Steps of any sequence currently running, in the same window.
@@ -258,6 +317,15 @@ export const UpcomingListSchema = Type.Object({
    * so there is still one scheduler and one voice path.
    */
   sequenceSteps: Type.Array(UpcomingStepSchema),
+  /**
+   * Rings of the alarms that are playing, in the same window, whether or not
+   * the alarm is turned on: off only stops an alarm ringing by itself. Like a
+   * sequence's steps, the window reaches back a moment, so the ring at the
+   * press reaches a poll made just after it.
+   */
+  runRings: Type.Array(UpcomingRunRingSchema),
+  /** Every alarm that is playing, whatever the window. */
+  alarmRuns: Type.Array(AlarmRunSchema),
   /** The server's idea of now, so a client can measure its own drift. */
   now: Type.String({ format: 'date-time' }),
   withinMinutes: Type.Integer(),

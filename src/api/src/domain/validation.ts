@@ -33,6 +33,7 @@ export interface ScheduleInput {
   endTimeOfDay?: string | null;
   repeatEvery?: number | null;
   repeatUnit?: 'seconds' | 'minutes' | 'hours' | null;
+  startsNow?: boolean | null;
 }
 
 /**
@@ -167,6 +168,16 @@ export function validateSchedule(input: ScheduleInput): { timezone: string } {
           message:
             `That window would fire ${perDay} times a day; the most is ${MAX_PER_DAY}. ` +
             `At this interval the window can be at most ${hours}h ${minutes}m.`,
+        });
+      } else if (input.startsNow && perDay === 1) {
+        // Made with Now, the start passes in silence and the first ring is
+        // one interval later, which this window closes before.
+        fields.push({
+          field: 'endTimeOfDay',
+          code: 'no_ring_in_window',
+          message:
+            'Nothing would ring: the first ring comes one interval after now, ' +
+            'after the window ends.',
         });
       }
     }

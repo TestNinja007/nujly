@@ -66,6 +66,14 @@ export interface ScheduleSpec {
   endTimeOfDay?: string | null;
   repeatEvery?: number | null;
   repeatUnit?: 'seconds' | 'minutes' | 'hours' | null;
+  /**
+   * Made with the wizard's Now, whose start is the moment it was saved and
+   * passes in silence: an alarm that repeats within the day first rings one
+   * interval after its start, and counts its rings from there. One set for a
+   * time rings at its start. Without a repeat there is no interval to wait,
+   * so either rings at its start.
+   */
+  startsNow?: boolean | null;
 }
 
 export interface OccurrenceWindow {
@@ -188,7 +196,8 @@ function resolverFor(date: DateTime, zone: string): (secondOfDay: number) => Dat
  *
  * Without a window that is just the one time. With one it walks from the start
  * to the end inclusive, so 09:00 to 09:10 every 5 minutes gives 09:00, 09:05
- * and 09:10.
+ * and 09:10; made with Now, the start passes in silence and it gives 09:05 and
+ * 09:10.
  *
  * These are wall-clock times, resolved to instants individually, so a spring
  * forward moves the affected occurrences by R-06 rather than sliding the whole
@@ -208,7 +217,45 @@ function secondsWithinDay(spec: ScheduleSpec): number[] {
   for (let at = start; at <= end && seconds.length < MAX_PER_DAY; at += step) {
     seconds.push(at);
   }
-  return seconds;
+  return spec.startsNow ? seconds.slice(1) : seconds;
+}
+
+/**
+ * What play runs: one day of the alarm's rings, as offsets from its start.
+ *
+ * Play starts an alarm as if now were its start time (CLAUDE.md, "The
+ * signed-in app"), so these are measured from the press: the first at
+ * `firstOffsetSeconds`, then one every `everySeconds`, `count` in all. A day's
+ * rings are always evenly spaced, which is what lets three numbers stand for
+ * them; dropping a silent start or stopping at a count keeps them so.
+ *
+ * Set for a time, an alarm rings at its start, so the first offset is 0.
+ * Made with Now and repeating, it is one interval. A count caps the run, and
+ * includes the ring at the press: "every 45 minutes, three times" pressed at
+ * 13:10 rings at 13:10, 13:55 and 14:40.
+ *
+ * Elapsed seconds, not wall-clock times: a run is the time between rings, and
+ * a clock change in the middle of it moves no ring.
+ */
+export interface RingPlan {
+  firstOffsetSeconds: number;
+  /** Null when it rings only once. */
+  everySeconds: number | null;
+  count: number;
+}
+
+export function ringPlan(spec: ScheduleSpec): RingPlan {
+  const start = secondsOfDay(spec.timeOfDay);
+  const day = secondsWithinDay(spec);
+  const count = Math.min(day.length, spec.endAfterOccurrences ?? day.length);
+  const [first, second] = day;
+
+  return {
+    firstOffsetSeconds: first === undefined ? 0 : first - start,
+    everySeconds:
+      count > 1 && first !== undefined && second !== undefined ? second - first : null,
+    count,
+  };
 }
 
 /**

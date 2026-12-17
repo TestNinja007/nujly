@@ -2,6 +2,7 @@ import type { DragEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { describeRule, describeWindow, type Alarm } from '../api/types';
 import { clock } from '../lib/when';
+import { PlayIcon, StopIcon } from './icons';
 import { RowMenu, type RowMenuItem } from './RowMenu';
 
 /** What a dragged tile carries, so a drop can tell an alarm from anything else. */
@@ -44,11 +45,18 @@ interface AlarmTileProps {
   menuItems: RowMenuItem[];
   onDragStart: (alarm: Alarm) => void;
   onDragEnd: () => void;
+  /** It has a ring still to come from a press of play, so play is a stop. */
+  playing: boolean;
+  /** A play or a stop of this alarm is on its way to the server. */
+  starting: boolean;
+  onPlay: (alarm: Alarm) => void;
+  onStop: (alarm: Alarm) => void;
 }
 
 /**
  * One alarm on the dashboard: dragged onto another group to move it, clicked
- * to open it.
+ * to open it, and played from its button, which plays it now as if now were
+ * its start time.
  *
  * The name is a link stretched over the whole tile, so a click anywhere opens
  * the alarm. It is not draggable itself, which hands the drag to the tile:
@@ -63,6 +71,10 @@ export function AlarmTile({
   menuItems,
   onDragStart,
   onDragEnd,
+  playing,
+  starting,
+  onPlay,
+  onStop,
 }: AlarmTileProps) {
   const repeatWindow = describeWindow(alarm);
 
@@ -108,6 +120,24 @@ export function AlarmTile({
           testId="alarm-tile-actions-button"
           items={menuItems}
         />
+      </span>
+      <span className="alarm-tile-play">
+        <button
+          type="button"
+          className="alarm-tile-play-button"
+          aria-label={`${playing ? 'Stop' : 'Play'} ${alarm.name}`}
+          // Not disabled while it goes: a disabled button loses the focus.
+          aria-disabled={starting || undefined}
+          data-playing={playing || undefined}
+          onClick={() => {
+            if (starting) return;
+            if (playing) onStop(alarm);
+            else onPlay(alarm);
+          }}
+          data-testid={playing ? 'alarm-tile-stop-button' : 'alarm-tile-play-button'}
+        >
+          {playing ? <StopIcon size={14} /> : <PlayIcon size={14} />}
+        </button>
       </span>
     </li>
   );
