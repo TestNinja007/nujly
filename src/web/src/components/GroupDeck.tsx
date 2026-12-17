@@ -1,6 +1,7 @@
 import {
   useCallback,
   useEffect,
+  useId,
   useRef,
   useState,
   type FocusEvent,
@@ -53,24 +54,30 @@ function focusedByKeyboard(element: Element): boolean {
 /**
  * The Groups pillar's example as a deck of flash cards: one group on top, two
  * blank cards fanned out behind it, and the top card dealt away every five
- * seconds to show the next.
+ * seconds to show the next. Under it, an arrow either side of a dot for each
+ * card, and a pause button.
  *
  * Anything that moves by itself for longer than five seconds must be possible
- * to stop (WCAG 2.2.2), so it follows the carousel pattern of the WAI-ARIA
+ * to stop (WCAG 2.2.2), so it follows the tabbed carousel of the WAI-ARIA
  * Authoring Practices:
  *
- * - The pause button, between the arrows, stops the turning and starts it
- *   again.
- * - Using an arrow stops it too: whoever picked a card wants to read it.
+ * - The pause button stops the turning and starts it again.
+ * - Using an arrow or a dot stops it too: whoever picked a card wants to read
+ *   it.
  * - So does keyboard focus arriving in the deck, and a mouse resting on it,
  *   until the mouse leaves.
  * - It turns only while at least half of it is on screen.
  * - It never turns for someone whose system asks for less motion unless they
  *   press play, and then a card changes without the animation.
  *
- * Only the card on top is in the accessibility tree, and a new one is read out
- * only when the deck is not turning by itself: a voice announcing a new card
- * every five seconds would talk over the rest of the page.
+ * The controls come first in the markup, so that a screen reader meets the
+ * pause button before the card that turns, and the stylesheet shows them
+ * under the cards. The dots are tabs and the cards their panels, so a screen
+ * reader hears, say, "Kitchen, tab, 4 of 5"; Tab stops once on the dots, and
+ * the arrow keys, Home and End move between them. Only the card on top is in
+ * the accessibility tree, and a new one is read out only when the deck is not
+ * turning by itself: a voice announcing a new card every five seconds would
+ * talk over the rest of the page.
  *
  * Every card sits in the same grid cell, the hidden ones invisible but still
  * taking room, so the deck is as tall as its tallest card whichever is on top,
@@ -78,7 +85,9 @@ function focusedByKeyboard(element: Element): boolean {
  */
 export function GroupDeck({ groups, label }: { groups: DeckGroup[]; label: string }) {
   const count = groups.length;
+  const id = useId();
   const deckRef = useRef<HTMLDivElement>(null);
+  const dotRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const [lessMotion] = useState(lessMotionAsked);
   const [active, setActive] = useState(0);
   const [move, setMove] = useState<Move | null>(null);
@@ -88,12 +97,19 @@ export function GroupDeck({ groups, label }: { groups: DeckGroup[]; label: strin
   const [hovered, setHovered] = useState(false);
   const running = playing && onScreen && !hovered;
 
-  const turn = useCallback(
-    (dir: 1 | -1) => {
+  /** Put a card on top, moving forward through the deck or back. */
+  const show = useCallback(
+    (index: number, dir: 1 | -1) => {
+      if (index === active) return;
       setMove(lessMotion ? null : { from: active, dir });
-      setActive((active + dir + count) % count);
+      setActive(index);
     },
-    [active, count, lessMotion],
+    [active, lessMotion],
+  );
+
+  const turn = useCallback(
+    (dir: 1 | -1) => show((active + dir + count) % count, dir),
+    [active, count, show],
   );
 
   // A move lasts as long as its animation; then the card it left is hidden.
@@ -132,10 +148,32 @@ export function GroupDeck({ groups, label }: { groups: DeckGroup[]; label: strin
     turn(dir);
   };
 
+  const pick = (index: number) => {
+    setPlaying(false);
+    show(index, index > active ? 1 : -1);
+  };
+
   const arrowKeys = (event: KeyboardEvent<HTMLButtonElement>) => {
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
     event.preventDefault();
     choose(event.key === 'ArrowLeft' ? -1 : 1);
+  };
+
+  // The tabs' keys: each card is shown as its dot is reached, and focus
+  // follows, so only the dot on top is ever a stop for Tab.
+  const dotKeys = (event: KeyboardEvent<HTMLButtonElement>) => {
+    const from = active;
+    const to =
+      event.key === 'ArrowRight' ? (from + 1) % count
+      : event.key === 'ArrowLeft' ? (from - 1 + count) % count
+      : event.key === 'Home' ? 0
+      : event.key === 'End' ? count - 1
+      : null;
+    if (to === null) return;
+    event.preventDefault();
+    setPlaying(false);
+    show(to, event.key === 'ArrowLeft' || event.key === 'Home' ? -1 : 1);
+    dotRefs.current[to]?.focus();
   };
 
   // Arriving from outside, and from the keyboard. A click on the pause button
@@ -163,40 +201,6 @@ export function GroupDeck({ groups, label }: { groups: DeckGroup[]; label: strin
       onPointerEnter={(event) => pointerRests(event, true)}
       onPointerLeave={(event) => pointerRests(event, false)}
     >
-      <div className="landing-stack" aria-live={running ? 'off' : 'polite'}>
-        <div className="landing-stack-card landing-stack-left" aria-hidden="true" />
-        <div className="landing-stack-card landing-stack-right" aria-hidden="true" />
-        {groups.map((group, index) => {
-          const place = placeOf(index, active, move);
-          return (
-            <div
-              key={group.name}
-              className="landing-folder landing-deck-card"
-              data-place={place}
-              role="group"
-              aria-roledescription="slide"
-              aria-label={`${index + 1} of ${count}`}
-              aria-hidden={index === active ? undefined : true}
-            >
-              <div className="landing-deck-head">
-                <h4 className="landing-folder-name">{group.name}</h4>
-                <span className="landing-deck-count" aria-hidden="true">
-                  {index + 1} / {count}
-                </span>
-              </div>
-              <ul>
-                {group.alarms.map((alarm) => (
-                  <li key={alarm.name}>
-                    <span className="landing-preset-name">{alarm.name}</span>
-                    <span className="landing-preset-detail">{alarm.detail}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          );
-        })}
-      </div>
-
       <div className="landing-deck-controls">
         <button
           type="button"
@@ -207,15 +211,26 @@ export function GroupDeck({ groups, label }: { groups: DeckGroup[]; label: strin
         >
           <DeckIcon shape="previous" />
         </button>
-        <button
-          type="button"
-          className="landing-deck-button"
-          aria-label={playing ? 'Pause the examples' : 'Play the examples'}
-          onClick={() => setPlaying((was) => !was)}
-          onKeyDown={arrowKeys}
-        >
-          <DeckIcon shape={playing ? 'pause' : 'play'} />
-        </button>
+        <div className="landing-deck-dots" role="tablist" aria-label="Choose a group to show">
+          {groups.map((group, index) => (
+            <button
+              key={group.name}
+              ref={(dot) => {
+                dotRefs.current[index] = dot;
+              }}
+              type="button"
+              role="tab"
+              id={`${id}-dot-${index}`}
+              className="landing-deck-dot"
+              aria-label={group.name}
+              aria-selected={index === active}
+              aria-controls={`${id}-card-${index}`}
+              tabIndex={index === active ? 0 : -1}
+              onClick={() => pick(index)}
+              onKeyDown={dotKeys}
+            />
+          ))}
+        </div>
         <button
           type="button"
           className="landing-deck-button"
@@ -225,6 +240,41 @@ export function GroupDeck({ groups, label }: { groups: DeckGroup[]; label: strin
         >
           <DeckIcon shape="next" />
         </button>
+        <button
+          type="button"
+          className="landing-deck-button landing-deck-pause"
+          aria-label={playing ? 'Pause the examples' : 'Play the examples'}
+          onClick={() => setPlaying((was) => !was)}
+          onKeyDown={arrowKeys}
+        >
+          <DeckIcon shape={playing ? 'pause' : 'play'} />
+        </button>
+      </div>
+
+      <div className="landing-stack" aria-live={running ? 'off' : 'polite'}>
+        <div className="landing-stack-card landing-stack-left" aria-hidden="true" />
+        <div className="landing-stack-card landing-stack-right" aria-hidden="true" />
+        {groups.map((group, index) => (
+          <div
+            key={group.name}
+            id={`${id}-card-${index}`}
+            className="landing-folder landing-deck-card"
+            data-place={placeOf(index, active, move)}
+            role="tabpanel"
+            aria-labelledby={`${id}-dot-${index}`}
+            aria-hidden={index === active ? undefined : true}
+          >
+            <h4 className="landing-folder-name">{group.name}</h4>
+            <ul>
+              {group.alarms.map((alarm) => (
+                <li key={alarm.name}>
+                  <span className="landing-preset-name">{alarm.name}</span>
+                  <span className="landing-preset-detail">{alarm.detail}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
       </div>
     </div>
   );

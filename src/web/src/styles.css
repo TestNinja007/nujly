@@ -2006,32 +2006,75 @@ a:focus-visible {
   }
 }
 
-.landing-deck-head {
+/*
+ * The controls come before the cards in the markup, so that a screen reader
+ * meets the pause button before the card that turns, and show under them.
+ */
+.landing-deck {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 16px;
+  flex-direction: column;
 }
 
-.landing-deck-head .landing-folder-name {
-  margin: 0;
-}
-
-/* The card's number, as on a flash card. */
-.landing-deck-count {
-  color: var(--land-muted);
-  font-size: 0.82rem;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.04em;
-}
-
+/* An arrow either side of the dots, and the pause button apart at the right. */
 .landing-deck-controls {
+  order: 1;
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: center;
-  gap: 10px;
+  gap: 8px 10px;
   margin-top: 20px;
+}
+
+.landing-deck-dots {
+  display: flex;
+  align-items: center;
+}
+
+/*
+ * A dot a card, the one on top stretched into a bar. Each is drawn inside a
+ * 24px target, the least WCAG 2.5.8 allows, and its grey keeps 3:1 against
+ * the pillar's blue.
+ */
+.landing-deck-dot {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.landing-deck-dot::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  background: #7d79a8;
+  border-radius: 999px;
+  transition:
+    width 200ms ease,
+    background-color 200ms ease;
+}
+
+.landing-deck-dot:hover::before {
+  background: var(--land-accent-ink);
+}
+
+.landing-deck-dot[aria-selected='true']::before {
+  width: 20px;
+  background: var(--land-accent);
+}
+
+.landing-deck-dot:focus-visible {
+  outline: 2px solid var(--land-accent);
+  outline-offset: 1px;
+}
+
+.landing-deck-pause {
+  margin-left: 10px;
 }
 
 .landing-deck-button {

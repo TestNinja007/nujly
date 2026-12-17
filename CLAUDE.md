@@ -407,21 +407,29 @@ was Books in front of two cards that never changed.
   examples, not findings.
 - **It turns by itself every 5 seconds, while at least half of it is on
   screen.** The top card slides out, tucks in behind the deck and the next
-  straightens up from it, never see-through. A pause button between the two
-  arrows stops it and starts it again. Using an arrow stops it, and so does
-  keyboard focus arriving in the deck, which is the WAI-ARIA Authoring
-  Practices' carousel. A mouse resting on it holds it until the mouse leaves.
-  Anything that moves by itself for more than five seconds must be possible
-  to pause (WCAG 2.2.2).
+  straightens up from it, never see-through. A pause button stops it and
+  starts it again. Using an arrow or a dot stops it, and so does keyboard
+  focus arriving in the deck, which is the WAI-ARIA Authoring Practices'
+  carousel. A mouse resting on it holds it until the mouse leaves. Anything
+  that moves by itself for more than five seconds must be possible to pause
+  (WCAG 2.2.2).
+- *Decided the same day, at the owner's request:* **a dot for each card**
+  sits between the two arrows, the one on top stretched into a bar, and
+  picking a dot shows that card. The pause button stayed, apart at the
+  right, because the guidance above asks for it and a screen-reader user has
+  no other way to stop the deck. The cards' numbers, 1 / 5 to 5 / 5, went:
+  the dots say it.
 - **It stays still for anyone whose system asks for less motion,** unless
   they press play, and then a card changes without the animation.
 - **A screen reader hears only the card on top,** and hears a new one only
-  while the deck is not turning by itself.
+  while the deck is not turning by itself. The dots are tabs, each named
+  for its group, so it hears "Kitchen, tab, 4 of 5".
 - Every card sits in the same place, the hidden ones still taking room, so
   the deck is as tall as its tallest card and nothing under it moves as it
-  turns. Each card shows its number, 1 / 5 to 5 / 5, as a flash card would.
-- The left and right arrow keys turn it while one of its buttons has focus
-  (`GroupDeck.tsx`).
+  turns.
+- The left and right arrow keys turn it while an arrow or the pause button
+  has focus. Tab stops once on the dots, at the one on top, and there the
+  arrow keys, Home and End move between them (`GroupDeck.tsx`).
 
 ### The headline: gentle nudges
 
