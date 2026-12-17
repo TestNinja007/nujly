@@ -1,6 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { ApiError, api } from '../api/client';
 import {
   describeRule,
@@ -168,9 +168,21 @@ function toPayload(form: WizardForm) {
   };
 }
 
+/**
+ * The name typed into the search, when the wizard was opened by its Make.
+ * Carried in the history entry, not the address, so it is never sent anywhere.
+ */
+function namedFrom(state: unknown): string | undefined {
+  if (typeof state !== 'object' || state === null || !('name' in state)) return undefined;
+  const { name } = state as { name: unknown };
+  return typeof name === 'string' && name.trim() ? name.trim() : undefined;
+}
+
 export function WizardPage({ mode }: { mode: 'create' | 'edit' }) {
   const params = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
+  const named = mode === 'create' ? namedFrom(location.state) : undefined;
   const queryClient = useQueryClient();
   const toast = useToast();
 
@@ -236,6 +248,13 @@ export function WizardPage({ mode }: { mode: 'create' | 'edit' }) {
       const loaded = formFromAlarm(existing.data);
       setForm(loaded);
       setOriginal(loaded);
+    } else if (named) {
+      /*
+       * Make, from the search: a new alarm by the words typed, not the draft.
+       * The draft stays as it was until this one moves to its next step,
+       * when this one is saved in its place.
+       */
+      setForm({ ...emptyForm(folderValue(params.folderId)), name: named });
     } else {
       const saved = draft.data?.draft;
       if (saved && typeof saved.payload === 'object') {
@@ -247,6 +266,12 @@ export function WizardPage({ mode }: { mode: 'create' | 'edit' }) {
       }
     }
   }
+
+  // Used once: a reload then resumes the draft, rather than starting over.
+  useEffect(() => {
+    if (named === undefined || !hydrated) return;
+    void navigate(location.pathname, { replace: true, state: null });
+  }, [named, hydrated, navigate, location.pathname]);
 
   const saveDraft = useMutation({
     mutationFn: (next: { step: number; payload: WizardForm }) =>

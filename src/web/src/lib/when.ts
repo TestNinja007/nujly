@@ -201,12 +201,23 @@ export function instantPhrase(
   iso: string,
   options: { sayToday?: boolean; now?: Date } = {},
 ): string {
+  const parts = instantParts(iso, options.now);
+  if (!parts) return iso;
+  return parts.day === 'today' && !options.sayToday ? parts.time : `${parts.day} at ${parts.time}`;
+}
+
+/** An instant on this device's clock, as a day and a time a list can lay out. */
+export function instantParts(
+  iso: string,
+  now: Date = new Date(),
+): { day: string; time: string } | undefined {
   const instant = new Date(iso);
-  if (Number.isNaN(instant.getTime())) return iso;
+  if (Number.isNaN(instant.getTime())) return undefined;
   const wall = wallClockAt(instant, writer.style.timeZone);
-  const day = relativeDay(wall, wallClockAt(options.now ?? new Date(), writer.style.timeZone));
-  const time = writer.clock.format(asUtc(wall));
-  return day === 'today' && !options.sayToday ? time : `${day} at ${time}`;
+  return {
+    day: relativeDay(wall, wallClockAt(now, writer.style.timeZone)),
+    time: writer.clock.format(asUtc(wall)),
+  };
 }
 
 const WEEKDAYS: Record<Weekday, readonly [short: string, long: string]> = {
@@ -244,4 +255,51 @@ export function ordinal(value: number): string {
   const tens = value % 100;
   if (tens >= 11 && tens <= 13) return `${value}th`;
   return `${value}${['th', 'st', 'nd', 'rd'][value % 10] ?? 'th'}`;
+}
+
+/**
+ * Today's date and the time on this device's clock, as a page's dateline:
+ * "Thursday, December 17 · 01:24 PM", or "Thursday 17 December · 13:24" in
+ * British English.
+ */
+export function dateline(now: Date = new Date()): string {
+  const wall = wallClockAt(now, writer.style.timeZone);
+  const date = new Intl.DateTimeFormat(writer.style.locale, {
+    timeZone: 'UTC',
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric',
+  }).format(asUtc(wall));
+  return `${date} · ${writer.clock.format(asUtc(wall))}`;
+}
+
+/** A length of time, as people say it: "45 s", "1 min 25 s", "1 h 5 min", "8 h". */
+export function duration(seconds: number): string {
+  const whole = Math.max(0, Math.round(seconds));
+  if (whole < 60) return `${whole} s`;
+  const minutes = Math.floor(whole / 60);
+  if (minutes < 60) return whole % 60 ? `${minutes} min ${whole % 60} s` : `${minutes} min`;
+  const hours = Math.floor(minutes / 60);
+  return minutes % 60 ? `${hours} h ${minutes % 60} min` : `${hours} h`;
+}
+
+/**
+ * How long until something, to the minute once it is a minute or more away:
+ * "in 40 s", "in 16 min", "in 1 h 5 min". Rounded up, so a ring 15 minutes
+ * and 10 seconds away is "in 16 min", as a clock that shows minutes would put
+ * it, and nothing still to come is "in 0 min".
+ */
+export function untilPhrase(milliseconds: number): string {
+  const seconds = Math.max(0, Math.ceil(milliseconds / 1000));
+  if (seconds < 60) return `in ${seconds} s`;
+  return `in ${duration(Math.ceil(seconds / 60) * 60)}`;
+}
+
+/** A countdown on a clock face: "4:05", "31:05", "1:02:05". */
+export function countdown(milliseconds: number): string {
+  const seconds = Math.max(0, Math.ceil(milliseconds / 1000));
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  const rest = String(seconds % 60).padStart(2, '0');
+  return hours ? `${hours}:${String(minutes).padStart(2, '0')}:${rest}` : `${minutes}:${rest}`;
 }

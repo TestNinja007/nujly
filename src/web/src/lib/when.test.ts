@@ -2,13 +2,18 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { describeRule, describeWindow } from '../api/types';
 import {
   clock,
+  countdown,
+  dateline,
   describeWeekdays,
+  duration,
+  instantParts,
   instantPhrase,
   ordinal,
   ringClock,
   ringParts,
   ringPhrase,
   setClockStyle,
+  untilPhrase,
 } from './when';
 
 // A Toronto browser in American English unless a test says otherwise, so the
@@ -177,5 +182,45 @@ describe('repeats', () => {
       '23rd',
       '31st',
     ]);
+  });
+});
+
+describe('the dashboard', () => {
+  it('splits an instant into its day and time on this device', () => {
+    expect(instantParts('2026-12-14T02:30:00Z', EVENING)).toEqual({ day: 'today', time: '09:30 PM' });
+    expect(instantParts('2026-12-14T12:00:00Z', EVENING)).toEqual({
+      day: 'tomorrow',
+      time: '07:00 AM',
+    });
+    expect(instantParts('not a time', EVENING)).toBeUndefined();
+  });
+
+  it('dates the page on this device, in its English', () => {
+    expect(dateline(EVENING)).toBe('Sunday, December 13 · 08:00 PM');
+    setClockStyle({ locale: 'en-GB', hourCycle: 'h23', timeZone: 'Europe/London' });
+    expect(dateline(EVENING)).toBe('Monday 14 December · 01:00');
+  });
+
+  it('says a length of time as people do', () => {
+    expect(duration(19)).toBe('19 s');
+    expect(duration(85)).toBe('1 min 25 s');
+    expect(duration(320)).toBe('5 min 20 s');
+    expect(duration(2700)).toBe('45 min');
+    expect(duration(3900)).toBe('1 h 5 min');
+    expect(duration(28_800)).toBe('8 h');
+  });
+
+  it('rounds what is still to come up to the minute', () => {
+    expect(untilPhrase(40_000)).toBe('in 40 s');
+    expect(untilPhrase(15 * 60_000 + 10_000)).toBe('in 16 min');
+    expect(untilPhrase(16 * 60_000)).toBe('in 16 min');
+    expect(untilPhrase(65 * 60_000)).toBe('in 1 h 5 min');
+    expect(untilPhrase(-5_000)).toBe('in 0 s');
+  });
+
+  it('counts down as a clock face does', () => {
+    expect(countdown(31 * 60_000 + 5_000)).toBe('31:05');
+    expect(countdown(4_200)).toBe('0:05');
+    expect(countdown(3_725_000)).toBe('1:02:05');
   });
 });

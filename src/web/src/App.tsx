@@ -1,10 +1,12 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { ApiError, api } from './api/client';
 import type { Session } from './api/types';
 import { DemoBanner } from './components/DemoBanner';
 import { Logo } from './components/Logo';
-import { NotificationProvider, useNotifications } from './components/NotificationProvider';
+import { NotificationProvider } from './components/NotificationProvider';
+import { SearchProvider } from './components/SearchProvider';
+import { TopBar } from './components/TopBar';
 import { SequencesPage } from './routes/SequencesPage';
 import { AdminPage } from './routes/AdminPage';
 import { AlarmsPage } from './routes/AlarmsPage';
@@ -26,63 +28,6 @@ function useSession() {
       // A signed-out visitor is an expected answer, not a failure to retry.
       error instanceof ApiError && error.status === 401 ? false : failureCount < 2,
   });
-}
-
-function TopBar({ session }: { session: Session }) {
-  const queryClient = useQueryClient();
-  const navigate = useNavigate();
-  const notifications = useNotifications();
-
-  const logout = useMutation({
-    mutationFn: () => api.post<void>('/auth/logout'),
-    onSuccess: () => {
-      queryClient.clear();
-      // The front door, not the form. Signing out is not the start of
-      // signing back in.
-      void navigate('/');
-    },
-  });
-
-  return (
-    /*
-     * data-armed-alarms: the scheduler runs app-wide, so its state is reported
-     * app-wide. A page that is not /settings has no other way to tell whether
-     * a change has reached this browser rather than only the server.
-     */
-    <header className="topbar" data-testid="app-topbar" data-armed-alarms={notifications.armed}>
-      {/* The way home from every other page; the logo leads there too. */}
-      <Link className="topbar-brand" to="/folders" data-testid="topbar-home-link">
-        <Logo size={22} />
-        nudgely
-      </Link>
-      <div className="topbar-user">
-        <span data-testid="topbar-user-name">{session.user.name}</span>
-        {/* NavLink marks the page you are on with aria-current="page". */}
-        <NavLink className="button" to="/folders" data-testid="dashboard-link">
-          Dashboard
-        </NavLink>
-        {session.user.role === 'admin' ? (
-          <NavLink className="button" to="/admin" data-testid="admin-link">
-            Accounts
-          </NavLink>
-        ) : null}
-        <NavLink className="button" to="/sequences" data-testid="sequences-link">
-          Configuration
-        </NavLink>
-        <NavLink className="button" to="/settings" data-testid="settings-link">
-          Settings
-        </NavLink>
-        <button
-          type="button"
-          className="button"
-          onClick={() => logout.mutate()}
-          data-testid="logout-button"
-        >
-          Sign out
-        </button>
-      </div>
-    </header>
-  );
 }
 
 export function App() {
@@ -161,29 +106,31 @@ export function App() {
 
   return (
     <NotificationProvider>
-      <div className="app-shell">
-        <DemoBanner />
-        <TopBar session={session.data} />
+      <SearchProvider userId={session.data.user.id}>
+        <div className="app-shell">
+          <DemoBanner />
+          <TopBar session={session.data} />
           <Routes>
-          <Route path="/" element={<Navigate to="/folders" replace />} />
-          <Route path="/login" element={<Navigate to="/folders" replace />} />
-          <Route path="/register" element={<Navigate to="/folders" replace />} />
-          <Route path="/verify" element={<Navigate to="/folders" replace />} />
-          <Route path="/forgot-password" element={<Navigate to="/folders" replace />} />
-          <Route path="/reset-password" element={<Navigate to="/folders" replace />} />
-          <Route path="/sequences" element={<SequencesPage />} />
-          <Route path="/folders" element={<FoldersPage />} />
-          <Route path="/settings" element={<SettingsPage user={session.data.user} />} />
-          {/* Only mounted for an administrator; the API answers 404 regardless. */}
-          {session.data.user.role === 'admin' ? (
-            <Route path="/admin" element={<AdminPage currentUserId={session.data.user.id} />} />
-          ) : null}
-          <Route path="/folders/:folderId" element={<AlarmsPage />} />
-          <Route path="/folders/:folderId/alarms/new" element={<WizardPage mode="create" />} />
-          <Route path="/alarms/:alarmId/edit" element={<WizardPage mode="edit" />} />
-          <Route path="*" element={<Navigate to="/folders" replace />} />
-        </Routes>
-      </div>
+            <Route path="/" element={<Navigate to="/folders" replace />} />
+            <Route path="/login" element={<Navigate to="/folders" replace />} />
+            <Route path="/register" element={<Navigate to="/folders" replace />} />
+            <Route path="/verify" element={<Navigate to="/folders" replace />} />
+            <Route path="/forgot-password" element={<Navigate to="/folders" replace />} />
+            <Route path="/reset-password" element={<Navigate to="/folders" replace />} />
+            <Route path="/sequences" element={<SequencesPage />} />
+            <Route path="/folders" element={<FoldersPage />} />
+            <Route path="/settings" element={<SettingsPage user={session.data.user} />} />
+            {/* Only mounted for an administrator; the API answers 404 regardless. */}
+            {session.data.user.role === 'admin' ? (
+              <Route path="/admin" element={<AdminPage currentUserId={session.data.user.id} />} />
+            ) : null}
+            <Route path="/folders/:folderId" element={<AlarmsPage />} />
+            <Route path="/folders/:folderId/alarms/new" element={<WizardPage mode="create" />} />
+            <Route path="/alarms/:alarmId/edit" element={<WizardPage mode="edit" />} />
+            <Route path="*" element={<Navigate to="/folders" replace />} />
+          </Routes>
+        </div>
+      </SearchProvider>
     </NotificationProvider>
   );
 }

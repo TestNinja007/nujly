@@ -541,8 +541,8 @@ but for its logo, which had been the app's blue.
 
 *Decided 17 December 2026, the owner's choice from the layout samples
 canvas:* the signed-in app takes a part from each of the five app samples, A
-to E, rather than one whole. Until it is built, the tiles above are what runs.
-From the top:
+to E, rather than one whole. Until all of it is built, the tiles above run
+under the parts that are. From the top:
 
 - **The top bar is sample A's:** the logo, then Dashboard, Configuration and
   Settings, and at the right **New alarm** and the account's initials.
@@ -586,6 +586,33 @@ groups.
 
 **The sign-in pages keep their layout,** with PR 47's colours, corners and
 buttons, as the rest of the app has.
+
+**The top of the dashboard was built on 17 December 2026:** the top bar, the
+start with its search, the Running card for sequences, and Up next. The group
+cards and alarm cards come after alarms get runs, and the tiles stay below
+until then. These were chosen while building it, and the owner had not yet
+seen them:
+
+- **Narrower than 861 px, the pages move to a bar along the bottom,** as
+  sample A's phone draws it, and the top keeps the logo, the search and the
+  initials. The full top bar needs about 780 px once the search shows, and a
+  scrollbar can take 17 px more.
+- The top bar stays pinned while the page scrolls.
+- On a group's page, the top bar's New alarm makes the alarm in that group.
+- **Make is always the last choice,** not only when nothing matches. It opens
+  a fresh wizard with the name, cut to an alarm name's 80 characters. An
+  unfinished draft stays until the new alarm reaches its second step, which
+  saves the new one in its place.
+- The chips are the last five things chosen in the search, and act at once.
+- A sequence that is already running opens Configuration, rather than
+  starting again.
+- **Up next looks a day ahead,** the most the server gives, and shows five
+  alarms, each once, at its next ring. It shows no sequence steps; the
+  Running card has those.
+- The dashboard is 1200 px wide, as the samples draw it, so the Running card
+  and Up next sit side by side.
+- Administrators' item in the initials' menu is called **Accounts**, the
+  heading of the page it opens.
 
 ## Deployment
 

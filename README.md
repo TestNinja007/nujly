@@ -268,12 +268,42 @@ in UTC, which west of Greenwich is already tomorrow in the evening.
 
 ### The dashboard
 
-The Alarm Dashboard shows every alarm as a tile, in a section per group, with
-the alarms in no group first (R-20). Drag a tile onto another section to move
-it into that group, or onto **Not in a group** to take it out (R-33). Click a
-tile to open it. Each tile's menu does the same without dragging, which needs a
-mouse: **Edit**, **Turn on** or **Turn off**, **Move to** each other group,
-**Take out of its group**, and **Delete**.
+Every page has the same top bar: Dashboard, Configuration and Settings, then
+**New alarm** and the account's initials, whose menu has **Sign out**, and
+**Accounts** for an administrator. On a screen narrower than 861 px the pages
+move to a bar along the bottom.
+
+The dashboard opens with the day, the time, the question **What's on your
+mind?** and one box: **Start, find or make an alarm**. Typing lists the
+sequences, alarms and groups whose names contain the words, five of each at
+most, and always offers **Make**, last. Enter acts on the one highlighted:
+
+- a sequence starts, or, if it is already running, Configuration opens;
+- an alarm opens to be edited, and a group opens;
+- **Make** opens the wizard with the words as the new alarm's name.
+
+The arrow keys move the highlight, and Escape closes the list, then clears the
+box. Alarms are found by the server's name search, still debounced by 300 ms
+(A-06). An Enter pressed inside those 300 ms waits for the server's answer
+rather than acting on the list on screen. The last five things chosen are
+offered as chips under the box.
+
+**Ctrl K** (Command K on a Mac) goes to that box while it is on screen. Once it
+has scrolled away, a search button shows in the top bar, and Ctrl K opens the
+same search as a dialog, on any page.
+
+Under the box, two cards appear only when they have something to show:
+
+- **Running**, while a sequence runs. It shows the step under way, the pass
+  drawn as a bar, a ring counting down to the next step, and **Stop**.
+- **Up next**: the next five alarms due within a day, each at its next ring.
+
+Below them, every alarm is a tile, in a section per group, with the alarms in no
+group first (R-20). Drag a tile onto another section to move it into that group,
+or onto **Not in a group** to take it out (R-33). Click a tile to open it. Each
+tile's menu does the same without dragging, which needs a mouse: **Edit**,
+**Turn on** or **Turn off**, **Move to** each other group, **Take out of its
+group**, and **Delete**.
 
 A move shows at once. It goes back if the server refuses it, typically because
 the name is taken in that group (R-09) or among the alarms in no group (R-21),
@@ -791,6 +821,11 @@ kebab-case, `area-element` form:
   name. Tiles are `loose-alarm-row` for alarms in no group, as the rows were
   before tiles, and `group-alarm-tile` for the rest, each with `data-alarm-id`
   and a menu, `alarm-tile-actions-button`
+- the dashboard's search keeps `alarm-search-input`, `alarm-search-empty` and
+  `search-result-row`, which is an alarm. A sequence, a group and Make are
+  `search-sequence-row`, `search-group-row` and `search-make-row`. As a dialog
+  (`search-dialog`), the same search uses `search-dialog-input`,
+  `search-dialog-empty` and `search-dialog-alarm-row` and so on
 
 Elements are also reachable by role and accessible name: the enable control is a
 `switch` with `aria-checked`, dialogs trap focus, form inputs have real labels,
