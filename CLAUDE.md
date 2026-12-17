@@ -338,32 +338,35 @@ with `demoMode: true`.
 *Decided 17 December 2026, the owner's pick from the layout samples canvas,
 because traffic is expected soon:* the front page's first screen is front
 page 4, "Made in seconds", with the day ring from front page 5 fitted in.
-Below it the page is as it was, which sample 4 kept, but for one example in
-the Intervals pillar (see below). No app layout (A to E) has been chosen.
+Below it the page is as it was, which sample 4 kept. No app layout (A to E)
+has been chosen.
 
 - **The promise, then a routine being made.** The headline, its two lines and
   the way in sit centred over a routine built with the wizard's own fields:
-  1, Basics (Work day, Desk break, "Stand up and walk."), and 2, Timing and
-  Repetition (Now, every 30 minutes, until 18:00).
+  1, Basics (Study, Recall, "Close the book. What do you remember?"), and
+  2, Timing and Repetition (Now, every 30 minutes, until 18:00).
 - **3, Then it talks, is the day ring.** The owner liked it because it shows
   a timeline of the day. The whole ring is a day, noon at the top; the
   stretch from now until 18:00 is lit, with a dot for each of the fifteen
   nudges, and the message in the middle. The demo pretends it is 10:30, and
   the dots follow from that.
-- **Its example has a study behind it.** The owner asked for one the same
-  day. It was Hydration, "Drink some water." every 90 minutes, and nothing
-  backs drinking on a schedule: thirst guides a healthy adult (Institute of
-  Medicine, 2004), and eight glasses a day has no study behind it (Valtin,
-  2002). Getting up from sitting every 30 minutes has two: the American
-  Diabetes Association's position statement (2016) asks for it, and in
-  Columbia's trial (Duran and others, 2023) five minutes of walking every
-  30 minutes was the only one of five doses that lowered blood sugar, while
-  every dose lowered blood pressure. The trial had 11 people.
-- **So the Intervals pillar lost "Stretch your legs",** which said the same,
-  every 30 minutes, and the page says each idea once. A study block took its
-  place, the owner's own example from `docs/positioning.md`: every 25
-  minutes, "Close the book. What do you remember?", because recalling beats
-  rereading (Roediger and Karpicke, 2006).
+- **Its example is new to the page, and has a study behind it.** The owner
+  asked for both the same day, and picked Recall from three offered:
+  testing yourself on what you have read beats reading it again (Roediger
+  and Karpicke, 2006: a week later, 61% recalled against 40%). It is also
+  the page's one example about focus rather than the body. The other two
+  were a chest opener every 30 minutes, the owner's own idea, where the
+  studies back short breaks at a computer but not the move itself; and a
+  fast minute on the stairs every 2 hours, from an observational study
+  (Stamatakis and others, 2022).
+- **It replaced two.** Hydration, "Drink some water." every 90 minutes, has
+  nothing behind it: thirst guides a healthy adult (Institute of Medicine,
+  2004), and eight glasses a day has no study (Valtin, 2002). A desk break,
+  "Stand up and walk." every 30 minutes, had studies, but the Intervals
+  pillar's "Stretch your legs" already said it. Moving that example up and
+  rewriting the pillar was done without asking, and undone the same day.
+  **Ask the owner before reusing an example the page already has, or
+  changing another part of the page to make room for one.**
 - **Step 3 is white like the other two, and only its title is coloured.**
   The ring first came on sample 5's night-blue card; the owner chose the
   same day to have it match steps 1 and 2, with "Then it talks" in the

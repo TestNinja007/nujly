@@ -13,10 +13,10 @@
  * it is drawn with plain elements rather than inputs, and hidden from screen
  * readers, which hear the caption's one sentence instead.
  *
- * The routine has a study behind it: getting up from sitting every 30
- * minutes, which the American Diabetes Association asks for, and which
- * Columbia's trial of 2023 found lowers blood sugar and blood pressure. It
- * was Hydration every 90 minutes, which nothing backs. CLAUDE.md has more.
+ * The routine is the owner's pick of three with a study behind them, none
+ * of them an example the page already uses: recalling what you have read
+ * beats reading it again (Roediger and Karpicke, 2006). CLAUDE.md has the
+ * two it replaced, and why.
  */
 
 /**
@@ -110,22 +110,29 @@ function DayRing() {
         18:00
       </text>
 
-      <text className="landing-ring-name" x={x} y={y - 44} fill="#3b32b5" fontSize="14" textAnchor="middle">
-        DESK BREAK
+      {/*
+        Three lines of message, so each stays inside the ring where it is
+        drawn: the circle is narrower the further a line is from its middle.
+      */}
+      <text className="landing-ring-name" x={x} y={y - 58} fill="#3b32b5" fontSize="14" textAnchor="middle">
+        RECALL
       </text>
-      <text className="landing-ring-message" fill="#1b1a2e" fontSize="26" textAnchor="middle">
-        <tspan x={x} y={y - 18}>
-          &ldquo;Stand up
+      <text className="landing-ring-message" fill="#1b1a2e" fontSize="21" textAnchor="middle">
+        <tspan x={x} y={y - 30}>
+          &ldquo;Close the book.
         </tspan>
-        <tspan x={x} y={y + 10}>
-          and walk.&rdquo;
+        <tspan x={x} y={y - 6}>
+          What do you
+        </tspan>
+        <tspan x={x} y={y + 18}>
+          remember?&rdquo;
         </tspan>
       </text>
       <text fill="#45435c" fontSize="15" textAnchor="middle">
-        <tspan x={x} y={y + 35}>
+        <tspan x={x} y={y + 42}>
           Every 30 minutes,
         </tspan>
-        <tspan x={x} y={y + 53}>
+        <tspan x={x} y={y + 60}>
           until 18:00
         </tspan>
       </text>
@@ -137,8 +144,9 @@ export function LandingDemo() {
   return (
     <figure className="landing-demo" data-testid="landing-demo">
       <figcaption className="visually-hidden">
-        Made in seconds: Desk break, in the Work day group, starts now and says
-        &ldquo;Stand up and walk.&rdquo; every 30 minutes until 18:00.
+        Made in seconds: Recall, in the Study group, starts now and says
+        &ldquo;Close the book. What do you remember?&rdquo; every 30 minutes until
+        18:00.
       </figcaption>
 
       <div className="landing-demo-mock" aria-hidden="true">
@@ -150,26 +158,26 @@ export function LandingDemo() {
             Basics
           </p>
           <p className="landing-demo-summary">
-            Desk break, in Work day. It says &ldquo;Stand up and walk.&rdquo;
+            Recall, in Study. It says &ldquo;Close the book. What do you remember?&rdquo;
           </p>
           <div className="landing-demo-fields">
             <div>
               <span className="landing-demo-field-label">Group</span>
               <span className="landing-demo-input">
-                Work day
+                Study
                 <Chevron />
               </span>
             </div>
             <div>
               <span className="landing-demo-field-label">Name</span>
-              <span className="landing-demo-input">Desk break</span>
+              <span className="landing-demo-input">Recall</span>
             </div>
             <div>
               <span className="landing-demo-field-label">
                 Spoken message <span className="landing-demo-optional">(optional)</span>
               </span>
               <span className="landing-demo-input landing-demo-focused">
-                Stand up and walk.
+                Close the book. What do you remember?
                 <span className="landing-demo-caret" />
               </span>
             </div>
@@ -212,7 +220,9 @@ export function LandingDemo() {
             <span className="landing-demo-number">3</span>
             Then it talks
           </p>
-          <p className="landing-demo-summary">In 30 minutes: &ldquo;Stand up and walk.&rdquo;</p>
+          <p className="landing-demo-summary">
+            In 30 minutes: &ldquo;Close the book. What do you remember?&rdquo;
+          </p>
           <div className="landing-ring">
             <DayRing />
           </div>

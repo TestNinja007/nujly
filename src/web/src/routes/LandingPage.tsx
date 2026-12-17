@@ -39,11 +39,6 @@ const DIALS = [
   { dial: 'Ends', how: 'at a time, on a date, or after so many rings' },
 ];
 
-/*
- * Getting up every 30 minutes was the second example until 17 December 2026,
- * when it became the first screen's (LandingDemo). The study block took its
- * place, from docs/positioning.md, so the page still says each idea once.
- */
 const INTERVAL_EXAMPLES = [
   {
     name: 'Rest your eyes',
@@ -51,9 +46,8 @@ const INTERVAL_EXAMPLES = [
       'Every 20 minutes from 9 to 5, it says “Look away.” Twenty seconds at something twenty feet away: the 20-20-20 rule for tired eyes.',
   },
   {
-    name: 'Study block',
-    detail:
-      'Every 25 minutes: “Close the book. What do you remember?” Twenty minutes reading, five recalling: recall beats rereading.',
+    name: 'Stretch your legs',
+    detail: 'Every 30 minutes: “Stand up, and stretch your legs and calves.”',
   },
   {
     name: 'After lunch',

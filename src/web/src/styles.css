@@ -1468,7 +1468,7 @@ a:focus-visible {
   border: 1px solid #8a85a3;
   border-radius: 12px;
   color: var(--land-ink);
-  font-size: 0.94rem;
+  font-size: 0.875rem;
 }
 
 .landing-demo-input svg {
@@ -1476,17 +1476,26 @@ a:focus-visible {
   color: var(--land-muted);
 }
 
-/* The field being typed in. */
+/*
+ * The field being typed in. The whole message stays in view: one line where
+ * it fits, as on a laptop, and two on a narrower screen, where a real
+ * one-line field would scroll its first words out of sight.
+ */
 .landing-demo-focused {
-  justify-content: flex-start;
-  gap: 1px;
-  padding: 0 11px;
+  display: block;
+  height: auto;
+  min-height: 38px;
+  padding: 7px 11px;
   border: 2px solid var(--land-accent);
+  line-height: 1.4;
 }
 
 .landing-demo-caret {
+  display: inline-block;
   width: 2px;
   height: 18px;
+  margin-left: 1px;
+  vertical-align: text-bottom;
   background: var(--land-accent);
 }
 
