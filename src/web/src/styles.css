@@ -1176,18 +1176,25 @@ a:focus-visible {
   background: #ffffff;
 }
 
-/* Said once, at the top, before anyone has invested any attention. */
+/*
+ * Said once, at the top, before anyone has invested any attention. One
+ * sentence, its tag inline at the start, so on a phone the words flow round
+ * it rather than the tag taking a line of its own.
+ */
 .landing-beta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  align-items: center;
-  justify-content: center;
   margin: 0;
   padding: 16px 0 4px;
   color: var(--land-muted);
   font-size: 0.95rem;
+  line-height: 1.6;
   text-align: center;
+}
+
+.landing-beta .landing-beta-tag {
+  display: inline-block;
+  margin-right: 10px;
+  line-height: 1.5;
+  vertical-align: 0.05em;
 }
 
 .landing-beta-tag {
@@ -1304,17 +1311,27 @@ a:focus-visible {
   background: #352bab;
 }
 
+/*
+ * The first screen: front page 4 of the layout samples, "Made in seconds",
+ * with front page 5's day ring as the routine's third step (LandingDemo).
+ * Centred, the promise above and the routine being made under it.
+ */
 .landing-hero {
   display: flex;
   flex-direction: column;
-  gap: 32px;
-  padding: 44px 32px;
+  gap: 18px;
+  padding: 24px 18px 18px;
+  text-align: center;
+}
+
+.landing .landing-hero {
+  border-radius: 28px;
 }
 
 .landing-headline {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 2.4rem;
+  font-size: 2.25rem;
   font-weight: 700;
   letter-spacing: -0.04em;
   line-height: 1.05;
@@ -1322,42 +1339,263 @@ a:focus-visible {
 }
 
 .landing-subhead {
-  margin: 18px 0 0;
+  margin: 12px auto 0;
   max-width: 24ch;
   font-family: var(--font-display);
-  font-size: 1.4rem;
+  font-size: 1.2rem;
   font-weight: 600;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.02em;
   line-height: 1.25;
+  text-wrap: balance;
 }
 
 .landing-lead {
-  margin: 16px 0 0;
+  margin: 8px auto 0;
   max-width: 42ch;
   color: var(--land-muted);
-  font-size: 1rem;
-  line-height: 1.55;
+  font-size: 0.95rem;
+  line-height: 1.5;
 }
 
+/* On a phone the button is the width of the panel, its note under it. */
 .landing-cta {
-  margin-top: 32px;
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
 }
 
-.landing-cta-note {
-  margin: 16px 0 0;
-  color: var(--land-muted);
-  font-size: 1rem;
-}
-
-.landing-art {
-  display: flex;
+.landing-cta .button {
   justify-content: center;
 }
 
-.art-hero {
+.landing-cta-note {
+  margin: 0;
+  color: var(--land-muted);
+  font-size: 0.9rem;
+}
+
+/*
+ * The routine being made. A phone gets each step as a line, as the sample
+ * drew it, and the ring under them; a computer gets the fields themselves.
+ */
+.landing-demo {
+  margin: 0;
+}
+
+.landing-demo-mock {
+  display: flex;
+  flex-direction: column;
+  padding: 14px;
+  background: #ffffff;
+  border-radius: 22px;
+  box-shadow: 0 18px 40px rgb(27 26 46 / 8%);
+  text-align: left;
+}
+
+.landing-demo-label {
+  margin: 0 0 4px;
+  color: var(--land-accent-ink);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.landing-demo-step {
+  padding: 9px 0;
+  border-bottom: 1px solid #ece9f5;
+}
+
+.landing-demo-step-title {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 650;
+  line-height: 1.4;
+}
+
+.landing-demo-number {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  background: var(--land-accent);
+  border-radius: 999px;
+  color: #ffffff;
+  font-family: var(--font-body);
+  font-size: 0.8rem;
+  font-weight: 650;
+}
+
+.landing-demo-summary {
+  margin: 0;
+  padding-left: 36px;
+  color: var(--land-muted);
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.landing-demo-fields {
+  display: none;
+}
+
+.landing-demo-field-label {
+  display: block;
+  margin-bottom: 5px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.landing-demo-optional {
+  color: var(--land-muted);
+  font-weight: 500;
+}
+
+/* Drawn like the wizard's fields, so the routine reads as the real thing. */
+.landing-demo-input {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  box-sizing: border-box;
+  height: 38px;
+  padding: 0 12px;
+  border: 1px solid #8a85a3;
+  border-radius: 12px;
+  color: var(--land-ink);
+  font-size: 0.94rem;
+}
+
+.landing-demo-input svg {
+  flex: none;
+  color: var(--land-muted);
+}
+
+/* The field being typed in. */
+.landing-demo-focused {
+  justify-content: flex-start;
+  gap: 1px;
+  padding: 0 11px;
+  border: 2px solid var(--land-accent);
+}
+
+.landing-demo-caret {
+  width: 2px;
+  height: 18px;
+  background: var(--land-accent);
+}
+
+.landing-demo-choice {
+  display: flex;
+  box-sizing: border-box;
+  height: 38px;
+  padding: 3px;
+  border: 1px solid #8a85a3;
+  border-radius: 999px;
+  font-size: 0.875rem;
+}
+
+.landing-demo-choice > span {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  color: var(--land-muted);
+  white-space: nowrap;
+}
+
+.landing-demo-choice > .landing-demo-chosen {
+  background: var(--land-accent);
+  color: #ffffff;
+  font-weight: 650;
+}
+
+.landing-demo-pair {
+  display: flex;
+  gap: 8px;
+}
+
+.landing-demo-pair > :first-child {
+  flex: none;
+  width: 72px;
+}
+
+.landing-demo-pair > :last-child {
+  flex: 1;
+}
+
+/*
+ * Then it talks: the day that follows, as a ring. On white like the other
+ * two steps; only its title takes the accent, since what it says is the point.
+ */
+.landing-demo-talk {
+  padding: 9px 0 2px;
+  border: 0;
+}
+
+.landing-demo-talk .landing-demo-step-title {
+  color: var(--land-accent-ink);
+}
+
+/* The ring says it on a phone; a tablet has room to say it beside the ring. */
+.landing-demo-talk .landing-demo-summary {
+  display: none;
+}
+
+@media (min-width: 600px) and (max-width: 899px) {
+  .landing-demo-talk {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 280px);
+    column-gap: 18px;
+  }
+
+  .landing-demo-talk .landing-demo-step-title {
+    grid-column: 1;
+    align-self: end;
+  }
+
+  .landing-demo-talk .landing-demo-summary {
+    display: block;
+    grid-column: 1;
+    align-self: start;
+    margin-top: 2px;
+  }
+
+  .landing-demo-talk .landing-ring {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    width: 100%;
+    margin: 0;
+  }
+}
+
+.landing-ring {
+  max-width: 300px;
+  margin: 8px auto 0;
+}
+
+.landing-ring-art {
+  display: block;
   width: 100%;
-  max-width: 360px;
   height: auto;
+  font-family: var(--font-body);
+}
+
+.landing-ring-name {
+  font-weight: 700;
+  letter-spacing: 0.09em;
+}
+
+.landing-ring-message {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.02em;
 }
 
 .art-spot {
@@ -1720,30 +1958,149 @@ a:focus-visible {
 
 
 @media (min-width: 900px) {
+  /* 88px under the footer in all: these 60, and the finale's own 28 below. */
   .landing {
-    padding-bottom: 88px;
+    padding-bottom: 60px;
   }
 
+  /*
+   * The header and the finale measure the same whether or not the page
+   * snaps. Each used to change by a little when it did, and useSceneSnap,
+   * which decides from those measurements, must not change what it measures.
+   */
+  .landing-nav {
+    box-sizing: border-box;
+    min-height: 80px;
+  }
+
+  .landing-finale {
+    padding-bottom: 28px;
+  }
+
+  /*
+   * The words and the routine both on the first screen, so the type and the
+   * space between them grow with the screen's height: on a laptop the whole
+   * of it fits under the sandbox notice, and the page can still snap.
+   */
   .landing-hero {
-    display: grid;
-    grid-template-columns: 1fr 380px;
-    align-items: center;
-    gap: 48px;
-    padding: 64px 56px;
-    /* The first scene: the rest of the screen below the banner and header. */
-    min-height: min(820px, calc(100svh - 150px));
+    justify-content: center;
+    gap: clamp(20px, 3vh, 30px);
+    padding: clamp(26px, 4vh, 44px) 56px;
+    /*
+     * The first scene: the rest of the screen below what is above it. That
+     * is the banner and header, 140px, and on the public site the sandbox
+     * notice too, so useSceneSnap measures it rather than this assuming it.
+     */
+    min-height: min(820px, calc(100svh - var(--landing-above-hero, 140px) - 10px));
+  }
+
+  .landing .landing-hero {
+    border-radius: 36px;
   }
 
   .landing-headline {
-    font-size: 3.6rem;
+    font-size: clamp(2.75rem, 0.5rem + 4.6vh, 3.6rem);
   }
 
   .landing-subhead {
-    font-size: 1.8rem;
+    margin-top: clamp(10px, 1.6vh, 18px);
+    max-width: none;
+    font-size: clamp(1.4rem, 0.3rem + 2.2vh, 1.75rem);
   }
 
   .landing-lead {
+    margin-top: clamp(8px, 1.4vh, 16px);
+    max-width: 72ch;
     font-size: 1.06rem;
+    line-height: 1.55;
+  }
+
+  /* The button and its note side by side. */
+  .landing-cta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 20px;
+    align-items: center;
+    justify-content: center;
+    margin-top: clamp(16px, 2.4vh, 26px);
+  }
+
+  .landing-cta-note {
+    font-size: 1rem;
+  }
+
+  /*
+   * The three steps side by side under "Made in seconds", a hairline
+   * between each.
+   */
+  .landing-demo-mock {
+    display: grid;
+    grid-template-areas:
+      "label label label"
+      "basics timing talk";
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    padding: 20px 28px 22px;
+    border-radius: 28px;
+  }
+
+  .landing-demo-label {
+    grid-area: label;
+    margin: 0 0 14px;
+    font-size: 0.8125rem;
+  }
+
+  .landing-demo-step {
+    padding: 0;
+    border: 0;
+  }
+
+  .landing-demo-basics {
+    grid-area: basics;
+    padding: 0 24px 8px 0;
+  }
+
+  .landing-demo-timing,
+  .landing-demo-talk {
+    padding: 0 24px 8px;
+    border-left: 1px solid #e3dff0;
+  }
+
+  .landing-demo-timing {
+    grid-area: timing;
+  }
+
+  .landing-demo-step-title {
+    gap: 10px;
+    font-family: var(--font-display);
+    font-size: 1.06rem;
+    line-height: 1.3;
+  }
+
+  .landing-demo-summary {
+    display: none;
+  }
+
+  .landing-demo-fields {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 14px;
+  }
+
+  .landing-demo-talk {
+    grid-area: talk;
+    padding-right: 0;
+  }
+
+  /*
+   * As big as the step beside it allows: the ring grows with the screen's
+   * height, like the words above, so on a laptop it is no taller than the
+   * fields and the first screen still fits.
+   */
+  .landing-demo-talk .landing-ring {
+    width: min(100%, calc(18vh + 72px));
+    max-width: none;
+    margin: 12px auto 0;
   }
 
   .landing-section-title {
@@ -1770,25 +2127,28 @@ a:focus-visible {
     scroll-snap-type: y mandatory;
   }
 
-  /* The header's height, fixed, so a scene can fill exactly what it leaves. */
-  [data-scene-snap] .landing-nav {
-    box-sizing: border-box;
-    min-height: 80px;
-  }
-
   /*
    * The top of the page is a resting place too, banner and all. Each scene
    * rests below the header through its own scroll-margin rather than the
    * page's scroll-padding, which would put this one at -80px: Firefox finds
    * no resting place there and opens the page on the second scene.
+   *
+   * On the public site the top of the page is the sandbox notice's, above
+   * the banner, and it rests there, so the notice shows on the first screen.
+   * Resting on the banner instead hid the notice whenever the page snapped.
    */
+  [data-scene-snap] .demo-banner,
   [data-scene-snap] .landing-beta {
     scroll-snap-align: start;
   }
 
-  /* The first screen: what the banner (44px), the header and its gap leave. */
+  [data-scene-snap] .demo-banner + .landing .landing-beta {
+    scroll-snap-align: none;
+  }
+
+  /* The first screen: whatever is above the hero, measured, and the hero. */
   [data-scene-snap] .landing-hero {
-    min-height: calc(100svh - 140px);
+    min-height: calc(100svh - var(--landing-above-hero, 140px));
   }
 
   [data-scene-snap] .landing-stop {
@@ -1805,7 +2165,6 @@ a:focus-visible {
   [data-scene-snap] .landing-finale {
     display: flex;
     flex-direction: column;
-    padding-bottom: 28px;
   }
 
   [data-scene-snap] .landing-finale > .landing-scene {
