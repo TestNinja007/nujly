@@ -505,6 +505,59 @@ groups as targets above it, and tiles only for the alarms in no group.
 
 No test case covers dragging or the tile menu; those are the owner's to write.
 
+**Replaced on 17 December 2026** by "The signed-in app: a part from each
+sample", below, once that is built. Dragging goes with the tiles.
+
+### The signed-in app: a part from each sample
+
+*Decided 17 December 2026, the owner's choice from the layout samples
+canvas:* the signed-in app takes a part from each of the five app samples, A
+to E, rather than one whole. Until it is built, the tiles above are what runs.
+From the top:
+
+- **The top bar is sample A's:** the logo, then Dashboard, Configuration and
+  Settings, and at the right **New alarm** and the account's initials.
+  Administrators reach Admin, and everyone Sign out, from the initials' menu.
+- **Then D's start:** the date and time, the heading **"What's on your
+  mind?"** and a search box, "Start, find or make an alarm". The owner
+  proposed the heading in place of the sample's "What do you want to start?":
+  nudgely turns a passing thought into action.
+  - It scrolls away with the page, and a search button then shows in the top
+    bar; Ctrl K opens the search anywhere. It is not shrunk while the page
+    scrolls, the kind of loop that made the front page flicker.
+  - **Its first version finds, starts and makes.** Typing lists the matching
+    alarms, sequences and groups, and Enter starts or opens the one
+    highlighted. When nothing matches, Make opens the wizard with the typed
+    words as the alarm's name. The chips under it are the person's recent
+    ones. Reading phrases such as "tea at 4" was offered and not chosen. The
+    microphone stays hidden until voice is built.
+- **Then C's Running card and Up next,** each only when there is something to
+  show: the blue card while an alarm or a sequence runs, with Stop, and Up
+  next while anything is due.
+- **Then E's group cards,** each tinted its group's colour.
+- **Inside a group, each alarm is one of C's cards:** its name, what it does,
+  a bar drawing its pattern, and two quick actions, **play** and an **on/off
+  switch**.
+
+**Play starts the alarm now.** Its pattern runs from the press, and nothing
+rings at the press: "every 45 minutes, three times", pressed at 13:10, reminds
+at 13:55, 14:40 and 15:25. The saved schedule stays as it was, and Stop ends
+the run. Alarms get runs for this, as sequences have, and a sequence's play is
+its Activate. "Ring it once now" was offered and not chosen. Whether the
+wizard's Now should count its reminders the same way is still open; see
+"Waiting on a person rather than on code".
+
+**Each group keeps a colour:** one of nine, or any other picked with a hue
+slider. A new group takes the next of the nine not in use.
+
+**An alarm moves by choosing a group from a list.** Its ⋯ menu, and the alarm
+itself when selected, offer Move, which opens every group to pick from.
+Dragging goes: a group's alarms no longer share a screen with the other
+groups.
+
+**The sign-in pages keep their layout,** with PR 47's colours, corners and
+buttons, as the rest of the app has.
+
 ## Deployment
 
 **Render deploys do not happen on push.** Pushing to `main` does not make it
