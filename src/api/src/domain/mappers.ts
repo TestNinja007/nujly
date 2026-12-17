@@ -22,6 +22,7 @@ export interface AlarmRow {
   repeat_unit: 'seconds' | 'minutes' | 'hours' | null;
   rule: Rule;
   self_destruct: boolean;
+  starts_now: boolean;
   created_at: Date;
   updated_at: Date;
 }
@@ -56,6 +57,7 @@ export function toAlarm(row: AlarmRow): Alarm {
     repeatUnit: row.repeat_unit,
     rule: row.rule,
     selfDestruct: row.self_destruct,
+    startsNow: row.starts_now,
     createdAt: row.created_at.toISOString(),
     updatedAt: row.updated_at.toISOString(),
   };

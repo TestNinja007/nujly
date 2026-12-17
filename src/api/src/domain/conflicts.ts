@@ -37,6 +37,7 @@ export function specFromRow(row: AlarmRow): ScheduleSpec {
     repeatEvery: row.repeat_every,
     repeatUnit: row.repeat_unit,
     rule: row.rule,
+    startsNow: row.starts_now,
   };
 }
 
@@ -57,7 +58,7 @@ async function enabledSiblings(
   let sql = `SELECT id, folder_id, name, note, enabled, time_of_day, timezone, start_date,
                     end_date, end_time, end_after_occurrences, speech_text, speech_final_text, speech_voice,
                     end_time_of_day, repeat_every,
-                    repeat_unit, rule, self_destruct, created_at, updated_at
+                    repeat_unit, rule, self_destruct, starts_now, created_at, updated_at
                FROM alarms
               WHERE ${scope} AND enabled = true`;
 

@@ -5,6 +5,7 @@ import {
   nextOccurrence,
   occurrencesFor,
   placedOccurrencesFor,
+  ringPlan,
   MAX_PER_DAY,
   type ScheduleSpec,
 } from './engine.js';
@@ -788,5 +789,124 @@ describe('where the walk begins', () => {
       '2012-01-03T09:30:00+14:00',
       '2012-01-05T09:30:00+14:00',
     ]);
+  });
+});
+
+/*
+ * The wizard's Now, decided on 17 December 2026: an alarm made with Now rings
+ * as many times as it was set to, the first one interval after saving. Its
+ * start is the moment it was saved, which passes in silence.
+ */
+describe('an alarm made with Now', () => {
+  const afterLunch = (overrides: Partial<ScheduleSpec> = {}) =>
+    spec({
+      timeOfDay: '13:10',
+      startDate: '2026-12-17',
+      endTimeOfDay: '23:59',
+      repeatEvery: 45,
+      repeatUnit: 'minutes',
+      endAfterOccurrences: 3,
+      ...overrides,
+    });
+
+  it('rings as many times as set, the first one interval after its start', () => {
+    expect(local(occurrencesFor(afterLunch({ startsNow: true }), { limit: 10 }))).toEqual([
+      '2026-12-17T13:55:00-05:00',
+      '2026-12-17T14:40:00-05:00',
+      '2026-12-17T15:25:00-05:00',
+    ]);
+  });
+
+  it('is unchanged when set for a time, which rings at its start', () => {
+    expect(local(occurrencesFor(afterLunch(), { limit: 10 }))).toEqual([
+      '2026-12-17T13:10:00-05:00',
+      '2026-12-17T13:55:00-05:00',
+      '2026-12-17T14:40:00-05:00',
+    ]);
+  });
+
+  it('rings at its start when it does not repeat, having no interval to wait', () => {
+    const once = spec({ timeOfDay: '13:10', startDate: '2026-12-17', startsNow: true });
+    expect(local(occurrencesFor({ ...once, endAfterOccurrences: 1 }, { limit: 5 }))).toEqual([
+      '2026-12-17T13:10:00-05:00',
+    ]);
+  });
+
+  it('counts its place in the day from its first ring', () => {
+    const window = spec({
+      timeOfDay: '09:00',
+      startDate: '2026-12-17',
+      endTimeOfDay: '10:00',
+      repeatEvery: 30,
+      repeatUnit: 'minutes',
+      endAfterOccurrences: 2,
+      startsNow: true,
+    });
+    const placed = placedOccurrencesFor(window, { limit: 5 });
+    expect(placed.map(({ local: at, indexInDay, countInDay }) => [at, indexInDay, countInDay]))
+      .toEqual([
+        ['2026-12-17T09:30:00-05:00', 1, 2],
+        ['2026-12-17T10:00:00-05:00', 2, 2],
+      ]);
+  });
+});
+
+/*
+ * What play runs: one day of the alarm's rings, measured from the press.
+ */
+describe('ringPlan', () => {
+  const repeating = (overrides: Partial<ScheduleSpec> = {}) =>
+    spec({
+      timeOfDay: '09:00',
+      endTimeOfDay: '17:00',
+      repeatEvery: 45,
+      repeatUnit: 'minutes',
+      ...overrides,
+    });
+
+  it('starts with a ring when set for a time, and a count includes it', () => {
+    expect(ringPlan(repeating({ endAfterOccurrences: 3 }))).toEqual({
+      firstOffsetSeconds: 0,
+      everySeconds: 2700,
+      count: 3,
+    });
+  });
+
+  it('waits one interval when made with Now', () => {
+    expect(ringPlan(repeating({ endAfterOccurrences: 3, startsNow: true }))).toEqual({
+      firstOffsetSeconds: 2700,
+      everySeconds: 2700,
+      count: 3,
+    });
+  });
+
+  it('runs the whole of a window without a count', () => {
+    // 09:00 to 17:00 every 45 minutes is 09:00 through 16:30: eleven rings.
+    expect(ringPlan(repeating())).toEqual({
+      firstOffsetSeconds: 0,
+      everySeconds: 2700,
+      count: 11,
+    });
+  });
+
+  it('rings once for an alarm that does not repeat, whatever its days', () => {
+    const daily = { firstOffsetSeconds: 0, everySeconds: null, count: 1 };
+    expect(ringPlan(spec({ timeOfDay: '07:00' }))).toEqual(daily);
+    expect(ringPlan(spec({ timeOfDay: '07:00', rule: { type: 'weekly', byWeekday: ['SA'] } })))
+      .toEqual(daily);
+    expect(ringPlan(spec({ timeOfDay: '07:00', startsNow: true }))).toEqual(daily);
+  });
+
+  it('has nothing to ring when made with Now and no ring fits after the start', () => {
+    expect(
+      ringPlan(repeating({ timeOfDay: '16:50', startsNow: true })),
+    ).toEqual({ firstOffsetSeconds: 0, everySeconds: null, count: 0 });
+  });
+
+  it('is evenly spaced at the densest a day allows', () => {
+    const plan = ringPlan(
+      spec({ timeOfDay: '00:00', endTimeOfDay: '23:59', repeatEvery: 1, repeatUnit: 'minutes' }),
+    );
+    expect(plan).toEqual({ firstOffsetSeconds: 0, everySeconds: 60, count: 1440 });
   });
 });

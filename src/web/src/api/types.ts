@@ -86,6 +86,11 @@ export interface Alarm {
   rule: Rule;
   /** Removes itself once it has no occurrence left to fire. */
   selfDestruct: boolean;
+  /**
+   * Made with the wizard's Now: repeating, its start passes in silence and
+   * its first ring is one interval in, saved or played.
+   */
+  startsNow: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -185,6 +190,7 @@ export interface PreviewRequest {
   repeatEvery?: number | null;
   repeatUnit?: 'seconds' | 'minutes' | 'hours' | null;
   rule: Rule;
+  startsNow?: boolean;
   from?: string;
 }
 
@@ -244,10 +250,52 @@ export interface UpcomingOccurrence {
   local: string;
 }
 
+/**
+ * One press of play: the alarm run as if the press were its start time. Its
+ * rings are evenly spaced: the first at `firstRingAt`, then one every
+ * `everySeconds`, `ringCount` in all, the last at `endsAt`.
+ */
+export interface AlarmRun {
+  id: string;
+  alarmId: string;
+  alarmName: string;
+  folderId: string | null;
+  folderName: string | null;
+  startedAt: string;
+  firstRingAt: string;
+  /** Null when it rings once. */
+  everySeconds: number | null;
+  ringCount: number;
+  endsAt: string;
+}
+
+/** A ring of an alarm that is playing, with its place in the run. */
+export interface UpcomingRunRing {
+  runId: string;
+  alarmId: string;
+  alarmName: string;
+  folderId: string | null;
+  folderName: string | null;
+  timezone: string;
+  note: string | null;
+  speechText: string | null;
+  speechFinalText: string | null;
+  speechVoice: 'male' | 'female' | null;
+  indexInRun: number;
+  countInRun: number;
+  utc: string;
+  local: string;
+}
+
 export interface UpcomingList {
+  /** The enabled alarms' own rings; a playing alarm's wait until its run ends. */
   items: UpcomingOccurrence[];
   /** Steps of any sequence currently running, in the same window. */
   sequenceSteps: UpcomingStep[];
+  /** Rings of the alarms that are playing, on or off, in the same window. */
+  runRings: UpcomingRunRing[];
+  /** Every alarm that is playing. */
+  alarmRuns: AlarmRun[];
   /** The server's idea of now, so a client can measure its own drift. */
   now: string;
   withinMinutes: number;

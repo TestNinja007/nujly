@@ -1,11 +1,13 @@
-import { useEffect, useId, useRef } from 'react';
+import { useEffect, useId, useRef, type RefObject } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { sequenceList, upNextList } from '../api/queries';
-import type { Sequence, UpcomingOccurrence } from '../api/types';
+import type { AlarmRun, Sequence, UpcomingOccurrence } from '../api/types';
+import { useAlarmRuns } from '../hooks/useAlarmRuns';
 import { useNow } from '../hooks/useNow';
 import { useSequenceRuns } from '../hooks/useSequenceRuns';
+import { alarmRunProgress } from '../lib/alarmRun';
 import { runProgress } from '../lib/sequenceRun';
-import { countdown, instantParts, untilPhrase } from '../lib/when';
+import { countdown, duration, instantParts, untilPhrase } from '../lib/when';
 import { DASHBOARD_HEADING_ID } from './DashboardStart';
 import { StopIcon } from './icons';
 
@@ -15,6 +17,71 @@ const UP_NEXT_ROWS = 5;
 /** The countdown ring's radius, in the 220-unit box it is drawn in. */
 const RING_RADIUS = 96;
 const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
+
+/** More rings than this and the bar is one stretch, not a segment each. */
+const MAX_RING_SEGMENTS = 24;
+
+/** The same as the card's line above it, drawn; a number changing every second is not read out. */
+function CountdownRing({ left, gone, until }: { left: number; gone: number; until: string }) {
+  return (
+    <div className="running-ring" aria-hidden="true">
+      <svg viewBox="0 0 220 220">
+        <circle className="running-ring-track" cx="110" cy="110" r={RING_RADIUS} />
+        <circle
+          className="running-ring-fill"
+          cx="110"
+          cy="110"
+          r={RING_RADIUS}
+          strokeDasharray={`${gone * RING_LENGTH} ${RING_LENGTH}`}
+          transform="rotate(-90 110 110)"
+        />
+      </svg>
+      <div className="running-ring-text">
+        <span className="running-countdown">{countdown(left)}</span>
+        <span className="running-until">{until}</span>
+      </div>
+    </div>
+  );
+}
+
+/** Stop, which keeps the keyboard's place when the card goes with the run. */
+function StopButton({
+  name,
+  pending,
+  card,
+  onStop,
+  testId,
+}: {
+  name: string;
+  pending: boolean;
+  card: RefObject<HTMLElement | null>;
+  onStop: (stopped: () => void) => void;
+  testId: string;
+}) {
+  return (
+    <button
+      type="button"
+      className="running-stop"
+      aria-label={`Stop ${name}`}
+      // Not disabled while it stops: a disabled button loses the focus.
+      aria-disabled={pending || undefined}
+      onClick={() => {
+        if (pending) return;
+        // The card goes with the run, and Stop with it, so a keyboard user
+        // would be left nowhere: the page's heading keeps the place.
+        onStop(() => {
+          if (card.current?.contains(document.activeElement)) {
+            document.getElementById(DASHBOARD_HEADING_ID)?.focus();
+          }
+        });
+      }}
+      data-testid={testId}
+    >
+      <StopIcon size={15} />
+      Stop
+    </button>
+  );
+}
 
 /**
  * Sample C's blue card, for a sequence while it runs: the step under way,
@@ -56,6 +123,7 @@ function RunningCard({ sequence }: { sequence: Sequence }) {
       className="running-card"
       aria-labelledby={headingId}
       data-testid="running-card"
+      data-kind="sequence"
     >
       <div className="running-main">
         <p className="running-label">
@@ -79,52 +147,112 @@ function RunningCard({ sequence }: { sequence: Sequence }) {
           {progress.next ? `Next: ${progress.next} at ${nextTime}` : `Ends at ${nextTime}`}
         </p>
         <div className="running-actions">
-          <button
-            type="button"
-            className="running-stop"
-            aria-label={`Stop ${sequence.name}`}
-            // Not disabled while it stops: a disabled button loses the focus.
-            aria-disabled={stop.isPending || undefined}
-            onClick={() => {
-              if (stop.isPending) return;
-              stop.mutate(sequence, {
-                // The card goes with the run, and Stop with it, so a keyboard
-                // user would be left nowhere: the page's heading keeps the place.
-                onSuccess: () => {
-                  if (card.current?.contains(document.activeElement)) {
-                    document.getElementById(DASHBOARD_HEADING_ID)?.focus();
-                  }
-                },
-              });
-            }}
-            data-testid="running-stop-button"
-          >
-            <StopIcon size={15} />
-            Stop
-          </button>
+          <StopButton
+            name={sequence.name}
+            pending={stop.isPending}
+            card={card}
+            onStop={(stopped) => stop.mutate(sequence, { onSuccess: stopped })}
+            testId="running-stop-button"
+          />
         </div>
       </div>
 
-      {/* The same as the line above it, drawn; a number changing every second is not read out. */}
-      <div className="running-ring" aria-hidden="true">
-        <svg viewBox="0 0 220 220">
-          <circle className="running-ring-track" cx="110" cy="110" r={RING_RADIUS} />
-          <circle
-            className="running-ring-fill"
-            cx="110"
-            cy="110"
-            r={RING_RADIUS}
-            strokeDasharray={`${gone * RING_LENGTH} ${RING_LENGTH}`}
-            transform="rotate(-90 110 110)"
+      <CountdownRing
+        left={left}
+        gone={gone}
+        until={progress.next ? `until ${progress.next}` : 'until it ends'}
+      />
+    </section>
+  );
+}
+
+/**
+ * The same card for an alarm that is playing: which ring is next, the run as
+ * a bar, and the ring counting down to it.
+ */
+function AlarmRunningCard({ run }: { run: AlarmRun }) {
+  const now = useNow(1000);
+  const queryClient = useQueryClient();
+  const { stop } = useAlarmRuns();
+  const headingId = useId();
+  const card = useRef<HTMLElement>(null);
+  const progress = alarmRunProgress(run, now);
+  const over = !progress;
+
+  // Over by the clock: the server closes a run when it is next read.
+  useEffect(() => {
+    if (over) void queryClient.invalidateQueries({ queryKey: upNextList.queryKey });
+  }, [over, queryClient]);
+
+  if (!progress) return null;
+
+  const alarm = { id: run.alarmId, name: run.alarmName };
+  const left = progress.nextAt.getTime() - now.getTime();
+  const last = progress.nextIndex === progress.ringCount;
+  const nextTime = instantParts(progress.nextAt.toISOString(), now)?.time ?? '';
+  const where = [
+    `ring ${progress.nextIndex} of ${progress.ringCount}`,
+    run.everySeconds ? `every ${duration(run.everySeconds)}` : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
+  // A segment a ring, the next one filling as it nears; past a couple of
+  // dozen, one stretch from the press to the last ring.
+  const started = Date.parse(run.startedAt);
+  const length = progress.endsAt.getTime() - started;
+  const segments =
+    progress.ringCount <= MAX_RING_SEGMENTS
+      ? Array.from({ length: progress.ringCount }, (_, index) =>
+          index < progress.rung ? 1 : index === progress.rung ? progress.gone : 0,
+        )
+      : [length > 0 ? Math.min(1, Math.max(0, (now.getTime() - started) / length)) : 0];
+
+  return (
+    <section
+      ref={card}
+      className="running-card"
+      aria-labelledby={headingId}
+      data-testid="running-card"
+      data-kind="alarm"
+    >
+      <div className="running-main">
+        <p className="running-label">
+          <span className="running-dot" aria-hidden="true" />
+          Running
+        </p>
+        <h2 id={headingId} className="running-name">
+          {run.alarmName}
+        </h2>
+        <p className="running-step" data-testid="running-step">
+          <strong>{run.folderName ?? 'Not in a group'}</strong> · {where}
+        </p>
+        <ol className="running-bar" aria-hidden="true">
+          {segments.map((done, index) => (
+            <li key={index} style={{ flexGrow: 1 }} data-kind="action">
+              <span style={{ width: `${done * 100}%` }} />
+            </li>
+          ))}
+        </ol>
+        <p className="running-next">
+          {last ? `Last ring at ${nextTime}` : `Next ring at ${nextTime}`}
+        </p>
+        <div className="running-actions">
+          <StopButton
+            name={run.alarmName}
+            pending={stop.isPending}
+            card={card}
+            onStop={(stopped) => stop.mutate(alarm, { onSuccess: stopped })}
+            testId="running-stop-button"
           />
-        </svg>
-        <div className="running-ring-text">
-          <span className="running-countdown">{countdown(left)}</span>
-          <span className="running-until">
-            {progress.next ? `until ${progress.next}` : 'until it ends'}
-          </span>
         </div>
       </div>
+
+      <CountdownRing
+        left={left}
+        gone={progress.gone}
+        until={last ? 'until the last ring' : `until ring ${progress.nextIndex}`}
+      />
     </section>
   );
 }
@@ -166,8 +294,9 @@ function UpNext({ items, now }: { items: UpcomingOccurrence[]; now: Date }) {
 
 /**
  * Sample C's Running card and Up next, each only when it has something to
- * show: the card while a sequence runs, and Up next while anything is due in
- * the next day. With neither, nothing at all, not an empty box.
+ * show: a card while a sequence runs or an alarm plays, and Up next while
+ * anything is due in the next day. With neither, nothing at all, not an
+ * empty box.
  */
 export function NowAndNext() {
   // Polled, so a run started or ended in another tab or by the clock shows here.
@@ -178,6 +307,9 @@ export function NowAndNext() {
   const running = (sequences.data?.items ?? []).filter(
     (sequence) => sequence.activeRun && !sequence.activeRun.endedAt,
   );
+  // Still with a ring to come: one that rang once at the press has nothing
+  // to show, though the server keeps its run a moment longer.
+  const playing = (upcoming.data?.alarmRuns ?? []).filter((run) => alarmRunProgress(run, now));
   // Each alarm once, at its next ring: one that repeats every few minutes
   // would otherwise be all there is, and its "1 of 18" says it repeats.
   const next: UpcomingOccurrence[] = [];
@@ -188,14 +320,17 @@ export function NowAndNext() {
     next.push(item);
   }
 
-  if (running.length === 0 && next.length === 0) return null;
+  if (running.length === 0 && playing.length === 0 && next.length === 0) return null;
 
   return (
     <div className="now-next" data-testid="now-and-next">
-      {running.length > 0 ? (
+      {running.length > 0 || playing.length > 0 ? (
         <div className="now-running">
           {running.map((sequence) => (
             <RunningCard key={sequence.id} sequence={sequence} />
+          ))}
+          {playing.map((run) => (
+            <AlarmRunningCard key={run.id} run={run} />
           ))}
         </div>
       ) : null}
