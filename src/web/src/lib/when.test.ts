@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { describeRule, describeWindow } from '../api/types';
 import {
   clock,
@@ -222,5 +222,32 @@ describe('the dashboard', () => {
     expect(countdown(31 * 60_000 + 5_000)).toBe('31:05');
     expect(countdown(4_200)).toBe('0:05');
     expect(countdown(3_725_000)).toBe('1:02:05');
+  });
+});
+
+describe('the browser language', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.resetModules();
+  });
+
+  /** This module as it loads in a browser that names these languages. */
+  async function loadedIn(languages: string[]) {
+    vi.stubGlobal('navigator', { language: languages[0], languages });
+    vi.resetModules();
+    return import('./when');
+  }
+
+  // The date is this machine's, so 13 December in Toronto and 14 in UTC.
+  it('still loads when the browser names a language Intl cannot read', async () => {
+    // Chromium 131 on Linux with the C locale, as on GitHub's runners. Read as
+    // the module loaded, it stopped the whole app from starting.
+    const when = await loadedIn(['en-US@posix']);
+    expect(when.dateline(EVENING)).toMatch(/^\w+day, December 1[34] · /);
+  });
+
+  it('takes the first English language Intl can read', async () => {
+    const when = await loadedIn(['en-US@posix', 'fr-CA', 'en-GB']);
+    expect(when.dateline(EVENING)).toMatch(/^\w+day 1[34] December · /);
   });
 });

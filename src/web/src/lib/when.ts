@@ -24,11 +24,27 @@ export interface ClockStyle {
   timeZone: string;
 }
 
+/**
+ * The language as Intl writes it, or nothing if Intl cannot read it. Chromium
+ * 131 on Linux names "en-US@posix" when the system's locale is C, and Intl
+ * refuses that. Read as this module loads, it stopped the whole app from
+ * starting, and every page stayed blank.
+ */
+function readable(tag: string): string | undefined {
+  try {
+    return Intl.getCanonicalLocales(tag)[0];
+  } catch {
+    return undefined;
+  }
+}
+
 function browserStyle(): ClockStyle {
   const preferred =
     typeof navigator === 'undefined' ? [] : [...(navigator.languages ?? []), navigator.language];
   return {
-    locale: preferred.find((tag) => /^en(-|$)/i.test(tag)) ?? 'en-US',
+    locale:
+      preferred.map(readable).find((tag) => tag !== undefined && /^en(-|$)/i.test(tag)) ??
+      'en-US',
     hourCycle: new Intl.DateTimeFormat(undefined, { hour: 'numeric' }).resolvedOptions().hourCycle,
     timeZone: new Intl.DateTimeFormat().resolvedOptions().timeZone,
   };
