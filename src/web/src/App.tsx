@@ -131,7 +131,7 @@ export function App() {
             <Route path="/forgot-password" element={<Navigate to="/folders" replace />} />
             <Route path="/reset-password" element={<Navigate to="/folders" replace />} />
             <Route path="/sequences" element={<SequencesPage />} />
-            <Route path="/folders" element={<FoldersPage />} />
+            <Route path="/folders" element={<FoldersPage userId={session.data.user.id} />} />
             <Route path="/settings" element={<SettingsPage user={session.data.user} />} />
             {/* Only mounted for an administrator; the API answers 404 regardless. */}
             {session.data.user.role === 'admin' ? (

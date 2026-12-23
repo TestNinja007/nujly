@@ -7,10 +7,12 @@ import {
   type Alarm,
   type AlarmDraft,
   type Folder,
+  type PreviewRequest,
   type Rule,
   type Weekday,
 } from '../api/types';
 import { ConfirmDialog } from '../components/ConfirmDialog';
+import { OverlapNotice, useOverlaps } from '../components/OverlapNotice';
 import {
   SPEECH_MAX_LENGTH,
   resolveVoice,
@@ -21,6 +23,7 @@ import {
 import { say } from '../lib/audioSpeech';
 import { speechFor } from '../lib/speechTemplate';
 import { OccurrencePreview } from '../components/OccurrencePreview';
+import { overlapsByRing } from '../lib/overlaps';
 import { clock, weekdayName } from '../lib/when';
 import { useToast } from '../components/Toaster';
 import { dateAt, timeOfDayAt } from '../lib/now';
@@ -151,6 +154,35 @@ function withTimeAt(form: WizardForm, instant: Date): WizardForm {
 /** Whether it starts as Now does: its start passes in silence when it repeats. */
 function startsNowOf(form: WizardForm): boolean {
   return form.timeMode === 'now' || form.timeOfDay === form.madeWithNowAt;
+}
+
+/** Whether the browser knows the zone, so a name still being typed is not sent. */
+function isTimeZone(zone: string): boolean {
+  try {
+    return Boolean(Intl.DateTimeFormat('en', { timeZone: zone }).resolvedOptions().timeZone);
+  } catch {
+    return false;
+  }
+}
+
+/** The schedule alone, as the preview and the overlap check take it. */
+function scheduleOf(form: WizardForm): PreviewRequest {
+  return {
+    timeOfDay: form.timeOfDay,
+    timezone: form.timezone,
+    startDate: form.startDate,
+    endDate: form.endMode === 'date' && form.endDate ? form.endDate : null,
+    endTime: form.endMode === 'date' && form.endDate && form.endTime ? form.endTime : null,
+    endAfterOccurrences:
+      form.endMode === 'count' && form.endAfterOccurrences
+        ? Number.parseInt(form.endAfterOccurrences, 10)
+        : null,
+    endTimeOfDay: form.repeatWithinDay ? form.endTimeOfDay : null,
+    repeatEvery: form.repeatWithinDay ? Number.parseInt(form.repeatEvery, 10) || null : null,
+    repeatUnit: form.repeatWithinDay ? form.repeatUnit : null,
+    rule: form.rule,
+    startsNow: startsNowOf(form),
+  };
 }
 
 /** The request body, with the end mode collapsed into the two exclusive fields. */
@@ -287,6 +319,24 @@ export function WizardPage({ mode }: { mode: 'create' | 'edit' }) {
     void navigate(location.pathname, { replace: true, state: null });
   }, [named, hydrated, navigate, location.pathname]);
 
+  /*
+   * R-08 while the schedule is set, from the step where its time is chosen:
+   * the alarms it would ring at the same moment as, and where. Create refuses
+   * the same ones, so a refusal there is never news. Only a schedule that Next
+   * would let through is checked: one half set has nothing to meet yet.
+   */
+  const checkable =
+    hydrated &&
+    step >= 2 &&
+    Object.keys({ ...problemsWithStep(2), ...problemsWithStep(3) }).length === 0 &&
+    (!form.repeatWithinDay || Number.parseInt(form.repeatEvery, 10) > 0) &&
+    isTimeZone(form.timezone);
+  const overlapCheck = useOverlaps(
+    { ...scheduleOf(timing), ...(mode === 'edit' && alarmId ? { alarmId } : {}) },
+    checkable,
+  );
+  const conflicts = checkable ? (overlapCheck.data?.items ?? []) : [];
+
   const saveDraft = useMutation({
     mutationFn: (next: { step: number; payload: WizardForm }) =>
       api.put<{ draft: AlarmDraft }>('/me/alarm-draft', next),
@@ -306,7 +356,8 @@ export function WizardPage({ mode }: { mode: 'create' | 'edit' }) {
     onSuccess: async (alarm) => {
       if (mode === 'create') await discardDraft.mutateAsync();
       await queryClient.invalidateQueries({ queryKey: ['alarms'] });
-      await queryClient.invalidateQueries({ queryKey: ['conflicts', alarm.folderId] });
+      // R-08 spans every group, so any group's panel may have changed.
+      await queryClient.invalidateQueries({ queryKey: ['conflicts'] });
       void queryClient.invalidateQueries({ queryKey: ['upcoming'] });
       toast.push('success', `"${alarm.name}" ${mode === 'create' ? 'created' : 'saved'}.`);
       void navigate(`/folders/${folderParam(alarm.folderId)}`);
@@ -315,6 +366,8 @@ export function WizardPage({ mode }: { mode: 'create' | 'edit' }) {
       if (error instanceof ApiError && error.status === 409) {
         // R-08 and R-09 both land here; the message already names the other alarm.
         toast.push('error', error.message);
+        // An R-08 refusal the notice did not know of: something changed elsewhere.
+        if (error.envelope.details?.conflictingAlarmId) void overlapCheck.refetch();
       }
     },
   });
@@ -871,30 +924,18 @@ export function WizardPage({ mode }: { mode: 'create' | 'edit' }) {
               ) : null}
             </dl>
 
-            <OccurrencePreview
-              request={{
-                timeOfDay: timing.timeOfDay,
-                timezone: form.timezone,
-                startDate: form.startDate,
-                endDate: form.endMode === 'date' && form.endDate ? form.endDate : null,
-                endTime:
-                  form.endMode === 'date' && form.endDate && form.endTime ? form.endTime : null,
-                endAfterOccurrences:
-                  form.endMode === 'count' && form.endAfterOccurrences
-                    ? Number.parseInt(form.endAfterOccurrences, 10)
-                    : null,
-                endTimeOfDay: form.repeatWithinDay ? form.endTimeOfDay : null,
-                repeatEvery: form.repeatWithinDay
-                  ? Number.parseInt(form.repeatEvery, 10) || null
-                  : null,
-                repeatUnit: form.repeatWithinDay ? form.repeatUnit : null,
-                rule: form.rule,
-                startsNow: startsNowOf(timing),
-              }}
-            />
+            <OccurrencePreview request={scheduleOf(timing)} overlaps={overlapsByRing(conflicts)} />
           </>
         ) : null}
       </section>
+
+      {/* Beside Next and Create, where it is read before either is pressed. */}
+      <OverlapNotice
+        conflicts={conflicts}
+        windowDays={overlapCheck.data?.windowDays ?? 90}
+        timeZone={form.timezone}
+        isOff={mode === 'edit' && existing.data?.enabled === false}
+      />
 
       <div className="wizard-actions">
         <button

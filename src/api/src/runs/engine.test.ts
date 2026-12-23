@@ -7,6 +7,8 @@ import {
   firstRingAt,
   hasRung,
   lastRingAt,
+  ringAt,
+  rungBy,
   runRingsFor,
 } from './engine.js';
 
@@ -109,5 +111,29 @@ describe('the length of a run', () => {
     const last = lastRingAt(setForATime, PRESSED).getTime();
     expect(canClose(setForATime, PRESSED, new Date(last + RUN_GRACE_MS - 1))).toBe(false);
     expect(canClose(setForATime, PRESSED, new Date(last + RUN_GRACE_MS))).toBe(true);
+  });
+});
+
+describe('how far a run got', () => {
+  it('knows when each ring is due', () => {
+    expect(ringAt(setForATime, PRESSED, 1)).toEqual(PRESSED);
+    expect(ringAt(madeWithNow, PRESSED, 3)).toEqual(at('2026-12-17T20:25:00.000Z'));
+  });
+
+  it('counts the rings that came due', () => {
+    expect(rungBy(setForATime, PRESSED, PRESSED)).toBe(1);
+    expect(rungBy(setForATime, PRESSED, at('2026-12-17T18:54:59.000Z'))).toBe(1);
+    expect(rungBy(setForATime, PRESSED, at('2026-12-17T18:55:00.000Z'))).toBe(2);
+    expect(rungBy(setForATime, PRESSED, at('2026-12-18T00:00:00.000Z'))).toBe(3);
+  });
+
+  it('counts none before the first ring of an alarm made with Now', () => {
+    expect(rungBy(madeWithNow, PRESSED, at('2026-12-17T18:40:00.000Z'))).toBe(0);
+    expect(rungBy(madeWithNow, PRESSED, at('2026-12-17T18:55:00.000Z'))).toBe(1);
+  });
+
+  it('counts one for an alarm that rings once, and none for a plan with nothing to ring', () => {
+    expect(rungBy(once, PRESSED, at('2026-12-18T00:00:00.000Z'))).toBe(1);
+    expect(rungBy({ ...once, count: 0 }, PRESSED, PRESSED)).toBe(0);
   });
 });

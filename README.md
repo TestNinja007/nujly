@@ -193,7 +193,7 @@ The speech service reads its own settings, separately:
 | R-05 | `monthly_nth` accepts 1–4 and -1 only. A month without a fifth weekday is skipped. | done |
 | R-06 | Spring forward: a local time that does not exist moves forward by the length of the gap (02:30 becomes 03:30 where the clock jumps 02:00 → 03:00). | done |
 | R-07 | Fall back: a local time that happens twice uses the first, earlier-offset occurrence. | done |
-| R-08 | Two enabled alarms in one folder may not share a UTC instant within the next 90 days. Colliding creates and updates return 409 with the conflicting alarm's id and the instant. Disabled alarms are ignored. | done |
+| R-08 | No two of a person's enabled alarms may share a UTC instant within the next 90 days, whatever groups they are in. Colliding creates and updates return 409 with the conflicting alarm's id, its group and the instant. Disabled alarms are ignored. Until 23 December 2026 the rule held within one group at a time, with the alarms in no group as one more group. | done |
 | R-09 | Alarm names are unique within a folder, case-insensitively, after trimming. Violations return 409. | done |
 | R-10 | Deleting a folder deletes its alarms and requires `?confirm=true`; without it, 409 carrying the alarm count. | done |
 | R-11 | `timeOfDay` must be `HH:mm`, 00:00 to 23:59. `24:00` is rejected. | done |
@@ -402,11 +402,21 @@ limit is not the rounder-looking number.
 
 ### Conflicts, and why enabling is special
 
+R-08 covers every alarm a person has, whatever group it is in. A refusal names
+the other alarm and its group, since it may be in a group the person is not
+looking at.
+
 R-08 refuses to *create or update* an alarm into a collision. Enabling an alarm
 does not run that check. That is deliberate, and it is the only way a collision
 can come to exist: create the second alarm disabled, then enable it. Without
 this gap the conflicts panel could never have anything to show, because every
 write path would have refused the state it is meant to display.
+
+The wizard shows a collision before Create refuses it. From the step where the
+time is set, it asks `POST /alarms/conflicts`, which runs the check Create runs
+and answers with every alarm the schedule would meet, its group, how many times
+in the window, and the first fifty instants. The wizard names those alarms, their
+groups and the times, and marks the shared rings in its preview.
 
 ### Registration and email verification
 
@@ -765,7 +775,7 @@ Every non-2xx response uses one envelope:
 | GET/POST | `/folders` | |
 | GET/PATCH/DELETE | `/folders/{id}` | Delete needs `?confirm=true` (R-10). |
 | GET | `/folders/{id}/summary` | Counts, plus the next occurrence. |
-| GET | `/folders/{id}/conflicts` | R-08 collisions, grouped one row per colliding pair. |
+| GET | `/folders/{id}/conflicts` | R-08 collisions involving the group's alarms, one row per colliding pair. The other alarm may be in the group, in another, or in none, and carries its group. |
 | GET/POST | `/alarms` | Filters: `folderId`, `enabled`, `q`, `sort`, `page`, `pageSize`. |
 | GET/PUT/DELETE | `/alarms/{id}` | |
 | POST | `/alarms/{id}/enable`, `/alarms/{id}/disable` | Does **not** run the R-08 check. |
@@ -773,6 +783,7 @@ Every non-2xx response uses one envelope:
 | POST | `/alarms/{id}/stop` | Ends its run. 204 whether or not it was playing. |
 | POST | `/alarms/bulk-enable` | `{ ids, enabled }`, all-or-nothing. |
 | POST | `/alarms/preview` | Unsaved schedule in, occurrences out. Nothing persisted. |
+| POST | `/alarms/conflicts` | Unsaved schedule and, for an edit, its `alarmId` in; the R-08 collisions it would have with any of the person's alarms out: each alarm, its group, how many, and the first 50. Nothing persisted. |
 | GET | `/alarms/{id}/occurrences` | `from`, `to`, `limit`. `to - from` may not exceed 366 days. |
 | GET/PUT/DELETE | `/me/alarm-draft` | The wizard draft (A-03). |
 | GET/PUT | `/me/ui-state` | Folder filter and sort order (A-04). |

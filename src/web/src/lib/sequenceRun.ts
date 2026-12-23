@@ -102,3 +102,39 @@ export function runProgress(sequence: Sequence, now: Date): RunProgress | undefi
     endsAt: new Date(endsAt),
   };
 }
+
+/**
+ * One pass of a sequence as a run that is over left it, for the Running card
+ * while nothing runs: every step done once it completed, and the pass it was
+ * stopped in filled to the stop.
+ */
+export function endedSegments(
+  sequence: Sequence,
+  run: { startedAt: string; endedAt: string; endedReason: 'completed' | 'stopped' },
+): RunSegment[] {
+  const steps = [...sequence.steps].sort((a, b) => a.position - b.position);
+  const cycle = steps.reduce((total, step) => total + step.durationSeconds, 0);
+  if (cycle <= 0) return [];
+
+  const completed = run.endedReason === 'completed';
+  const elapsed = Math.max(0, (Date.parse(run.endedAt) - Date.parse(run.startedAt)) / 1000);
+  const into = completed ? cycle : (Number.isNaN(elapsed) ? 0 : elapsed % cycle);
+
+  let offset = 0;
+  return steps.map((step) => {
+    const start = offset;
+    offset += step.durationSeconds;
+    return {
+      id: step.id,
+      kind: step.kind,
+      label: step.label,
+      seconds: step.durationSeconds,
+      done:
+        step.durationSeconds > 0
+          ? Math.min(1, Math.max(0, (into - start) / step.durationSeconds))
+          : into > start
+            ? 1
+            : 0,
+    };
+  });
+}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { RepeatMode, Sequence, SequenceStep } from '../api/types';
-import { runProgress } from './sequenceRun';
+import { endedSegments, runProgress } from './sequenceRun';
 
 const START = new Date('2026-12-17T13:00:00Z');
 const at = (seconds: number) => new Date(START.getTime() + seconds * 1000);
@@ -144,5 +144,38 @@ describe('a running sequence', () => {
 
   it('has nothing to say about a sequence that is not running', () => {
     expect(runProgress({ ...stretch, activeRun: null }, START)).toBeUndefined();
+  });
+});
+
+describe('a run that is over', () => {
+  const stretch = running(
+    [step(1, 'Back', 30), step(2, 'Pause', 10), step(3, 'Hip', 30)],
+    { mode: 'count', count: 2 },
+  );
+  const ended = (seconds: number, endedReason: 'completed' | 'stopped') => ({
+    startedAt: START.toISOString(),
+    endedAt: at(seconds).toISOString(),
+    endedReason,
+  });
+  const done = (segments: { done: number }[]) => segments.map((segment) => segment.done);
+
+  it('draws one pass, every step done, once it completed', () => {
+    const segments = endedSegments(stretch, ended(140, 'completed'));
+    expect(segments.map((segment) => [segment.label, segment.seconds])).toEqual([
+      ['Back', 30],
+      ['Pause', 10],
+      ['Hip', 30],
+    ]);
+    expect(done(segments)).toEqual([1, 1, 1]);
+  });
+
+  it('fills the pass it was stopped in, to the stop', () => {
+    // 85 s in: the second pass, 15 s into its first step.
+    expect(done(endedSegments(stretch, ended(85, 'stopped')))).toEqual([0.5, 0, 0]);
+    expect(done(endedSegments(stretch, ended(50, 'stopped')))).toEqual([1, 1, 1 / 3]);
+  });
+
+  it('draws nothing for a sequence with no length', () => {
+    expect(endedSegments(running([], { mode: 'once' }), ended(10, 'completed'))).toEqual([]);
   });
 });

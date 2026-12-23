@@ -44,6 +44,14 @@ export function StopIcon({ size = 16, className }: IconProps) {
   );
 }
 
+export function ChevronDownIcon({ size = 20, className }: IconProps) {
+  return (
+    <svg {...frame(size, className)} {...line}>
+      <path d="m6 9 6 6 6-6" />
+    </svg>
+  );
+}
+
 export function PlusIcon({ size = 18, className }: IconProps) {
   return (
     <svg {...frame(size, className)} {...line} strokeWidth={2.3}>

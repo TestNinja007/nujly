@@ -16,10 +16,12 @@ import { NameDialog } from '../components/NameDialog';
 import { RowMenu, type RowMenuItem } from '../components/RowMenu';
 import { useToast } from '../components/Toaster';
 import { DashboardStart } from '../components/DashboardStart';
+import { ChevronDownIcon } from '../components/icons';
 import { NowAndNext } from '../components/NowAndNext';
 import { useAlarmRuns } from '../hooks/useAlarmRuns';
 import { useNow } from '../hooks/useNow';
 import { isPlaying } from '../lib/alarmRun';
+import { setGroupFolded, useFoldedGroups } from '../lib/folded';
 
 /** Every alarm on the board, across all the groups and none. */
 const BOARD_KEY = ['alarms', 'board'] as const;
@@ -42,7 +44,7 @@ async function fetchEveryAlarm(): Promise<Alarm[]> {
 /** A section's key for the drop highlight: a group's id, or none. */
 const sectionKey = (folderId: string | null) => folderId ?? 'none';
 
-export function FoldersPage() {
+export function FoldersPage({ userId }: { userId: string }) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const toast = useToast();
@@ -78,6 +80,7 @@ export function FoldersPage() {
   const now = useNow(runOf.size > 0 ? 5_000 : 60_000);
 
   const groups = folders.data?.items ?? [];
+  const foldedGroups = useFoldedGroups(userId);
   const groupNameById = new Map(groups.map((item) => [item.id, item.name]));
   const alarms = board.data ?? [];
   const inSection = (folderId: string | null) =>
@@ -312,7 +315,7 @@ export function FoldersPage() {
     <main className="page page-wide" data-testid="folders-page">
       <DashboardStart alarms={board.data} />
 
-      <NowAndNext />
+      <NowAndNext userId={userId} />
 
       <section
         className="card"
@@ -378,11 +381,14 @@ export function FoldersPage() {
               <ul className="board-groups" data-testid="folder-list">
                 {groups.map((folder) => {
                   const own = inSection(folder.id);
+                  const folded = foldedGroups.has(folder.id);
                   return (
+                    // Each group a tile of its own, which folds to its header.
                     <li
                       key={folder.id}
                       className="board-section"
                       data-folder-id={folder.id}
+                      data-folded={folded || undefined}
                       {...dropZone(folder.id)}
                     >
                       {/*
@@ -395,17 +401,19 @@ export function FoldersPage() {
                         data-testid="folder-row"
                         data-folder-id={folder.id}
                       >
-                        <Link
-                          className="folder-link"
-                          to={`/folders/${folder.id}`}
-                          data-testid="folder-link"
-                        >
-                          {folder.name}
-                        </Link>
-                        <span className="folder-counts" data-testid="folder-counts">
-                          {folder.alarmCount} alarm{folder.alarmCount === 1 ? '' : 's'},{' '}
-                          {folder.enabledCount} enabled
-                        </span>
+                        <div className="board-group-name">
+                          <Link
+                            className="folder-link"
+                            to={`/folders/${folder.id}`}
+                            data-testid="folder-link"
+                          >
+                            {folder.name}
+                          </Link>
+                          <span className="folder-counts" data-testid="folder-counts">
+                            {folder.alarmCount} alarm{folder.alarmCount === 1 ? '' : 's'},{' '}
+                            {folder.enabledCount} enabled
+                          </span>
+                        </div>
                         <RowMenu
                           label={`Actions for ${folder.name}`}
                           testId="folder-actions-button"
@@ -423,8 +431,19 @@ export function FoldersPage() {
                             },
                           ]}
                         />
+                        {/* Down folds the group to this row, as Up next folds; up opens it. */}
+                        <button
+                          type="button"
+                          className="group-fold"
+                          aria-label={`Alarms in ${folder.name}`}
+                          aria-expanded={!folded}
+                          onClick={() => setGroupFolded(userId, folder.id, !folded)}
+                          data-testid="folder-fold-button"
+                        >
+                          <ChevronDownIcon size={20} />
+                        </button>
                       </div>
-                      {own.length > 0 ? (
+                      {folded ? null : own.length > 0 ? (
                         tiles(own, GROUPED_TILE_IDS)
                       ) : (
                         <p className="empty-state board-empty">

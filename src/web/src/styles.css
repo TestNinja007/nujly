@@ -934,6 +934,71 @@ a:focus-visible {
   font-size: 0.9rem;
 }
 
+/*
+ * Each group a tile of its own, white on the card as Up next is on the
+ * ground, folding to its header under an arrow at the end.
+ */
+.board-groups > .board-section {
+  padding: 10px 12px 16px 18px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  outline-offset: 3px;
+}
+
+.board-groups > .board-section[data-folded] {
+  padding-bottom: 10px;
+}
+
+/* The name and counts give way to each other; the menu and the arrow stay on the row. */
+.board-groups .folder-row {
+  flex-wrap: nowrap;
+  gap: 2px;
+  padding: 0;
+  border-bottom: 0;
+}
+
+.board-group-name {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 12px;
+  min-width: 0;
+  margin-right: 4px;
+  overflow-wrap: anywhere;
+}
+
+.board-groups .tile-grid,
+.board-groups .board-empty {
+  margin-right: 6px;
+}
+
+.group-fold {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  color: var(--muted);
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+}
+
+.group-fold:hover {
+  color: var(--accent-ink);
+  background: var(--accent-soft);
+}
+
+.group-fold:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
 .tile-grid {
   list-style: none;
   margin: 8px 0 0;
@@ -1071,6 +1136,40 @@ a:focus-visible {
 .alarm-tile-play-button[aria-disabled='true'] {
   cursor: progress;
   opacity: 0.6;
+}
+
+/* A mark for each ring in the alarm's day, evenly spaced, as sample C draws them. */
+.ring-marks {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 12px;
+  margin: 4px 0 2px;
+}
+
+.ring-mark {
+  flex: none;
+  width: 4px;
+  height: 12px;
+  background: var(--accent);
+  border-radius: var(--radius-pill);
+}
+
+/* Too many to count: a fine comb across the width. */
+.ring-marks[data-dense] {
+  background: repeating-linear-gradient(90deg, var(--accent) 0 2px, transparent 2px 5px);
+}
+
+.alarm-tile-off .ring-mark {
+  background: var(--control-border);
+}
+
+.alarm-tile-off .ring-marks[data-dense] {
+  background: repeating-linear-gradient(
+    90deg,
+    var(--control-border) 0 2px,
+    transparent 2px 5px
+  );
 }
 
 /*
@@ -1472,6 +1571,57 @@ a:focus-visible {
 
 .occurrence-time {
   font-variant-numeric: tabular-nums;
+}
+
+/* A ring the alarm being set would share with another (R-08). */
+.occurrence-row[data-overlap] .occurrence-time {
+  color: var(--danger);
+  font-weight: 650;
+}
+
+.occurrence-overlap {
+  align-self: center;
+  padding: 1px 10px;
+  color: var(--danger);
+  background: var(--danger-soft);
+  border-radius: var(--radius-pill);
+  font-size: 0.85rem;
+}
+
+/* Where the alarm being set would ring at the same moment as another, and when. */
+.overlap-notice {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 20px;
+  padding: 16px 22px;
+  background: var(--danger-soft);
+  border: 1px solid var(--danger-border);
+  border-radius: var(--radius-card);
+}
+
+.overlap-title {
+  margin: 0;
+  color: var(--danger);
+  font-size: 1.05rem;
+}
+
+.overlap-list {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding-left: 1.2em;
+}
+
+.overlap-time {
+  color: var(--danger);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.overlap-why {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
 }
 
 /* Responsive from 360px upward ------------------------------------------- */
@@ -3318,7 +3468,11 @@ a:focus-visible {
   }
 }
 
-/* Sample C's Running card and Up next, side by side when there is room. */
+/*
+ * Sample C's Running card and Up next, side by side when there is room. A
+ * folded card is a bar: with one folded, each takes the row; with both, the
+ * two bars share it.
+ */
 .now-next {
   display: flex;
   flex-wrap: wrap;
@@ -3328,11 +3482,34 @@ a:focus-visible {
 }
 
 .now-running {
+  position: relative;
   display: flex;
   flex: 3 1 520px;
   flex-direction: column;
   gap: 20px;
   min-width: 0;
+}
+
+.now-upnext {
+  position: relative;
+  display: flex;
+  flex: 2 1 300px;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.now-next[data-folded='one'] > .now-running,
+.now-next[data-folded='one'] > .now-upnext {
+  flex: 1 1 100%;
+}
+
+.now-next[data-folded='both'] > .now-running,
+.now-next[data-folded='both'] > .now-upnext {
+  flex: 1 1 320px;
+}
+
+.now-running[data-folded] {
+  gap: 10px;
 }
 
 .running-card {
@@ -3432,7 +3609,8 @@ a:focus-visible {
   margin-top: 10px;
 }
 
-.running-stop {
+.running-stop,
+.running-play {
   display: inline-flex;
   gap: 8px;
   align-items: center;
@@ -3447,16 +3625,19 @@ a:focus-visible {
   cursor: pointer;
 }
 
-.running-stop:hover:not([aria-disabled='true']) {
+.running-stop:hover:not([aria-disabled='true']),
+.running-play:hover:not([aria-disabled='true']) {
   background: var(--accent-soft);
 }
 
-.running-stop:focus-visible {
+.running-stop:focus-visible,
+.running-play:focus-visible {
   outline: 3px solid #ffffff;
   outline-offset: 3px;
 }
 
-.running-stop[aria-disabled='true'] {
+.running-stop[aria-disabled='true'],
+.running-play[aria-disabled='true'] {
   opacity: 0.7;
   cursor: default;
 }
@@ -3508,6 +3689,12 @@ a:focus-visible {
   line-height: 1;
   letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
+}
+
+/* A time of day, "04:31 PM", is wider than a countdown. */
+.running-ring[data-time] .running-countdown {
+  font-size: 2.05rem;
+  white-space: nowrap;
 }
 
 .running-until {
@@ -3577,7 +3764,8 @@ a:focus-visible {
     margin-top: 12px;
   }
 
-  .running-stop {
+  .running-stop,
+  .running-play {
     flex: 1;
     justify-content: center;
     min-height: 48px;
@@ -3598,6 +3786,10 @@ a:focus-visible {
     font-size: 1.7rem;
   }
 
+  .running-ring[data-time] .running-countdown {
+    font-size: 1.15rem;
+  }
+
   .running-until {
     margin-top: 4px;
     font-size: 0.75rem;
@@ -3609,7 +3801,7 @@ a:focus-visible {
 }
 
 .up-next {
-  flex: 2 1 300px;
+  flex: 1 1 auto;
   min-width: 0;
   padding: 22px 24px 8px;
   background: var(--surface);
@@ -3666,4 +3858,267 @@ a:focus-visible {
 .up-next-meta {
   font-size: 0.85rem;
   color: var(--muted);
+}
+
+/*
+ * While nothing runs: the run that ended last, or how to start one, on the
+ * same blue card, its dot an empty ring rather than a live green one.
+ */
+.running-card[data-state='idle'] .running-dot,
+.card-bar[data-state='idle'] .running-dot {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px #d6d3f5;
+}
+
+/* Holds the card's place while the first answers arrive, so nothing jumps. */
+.running-card[data-kind='loading'] {
+  min-height: 168px;
+}
+
+/* The arrow at a card's corner, level with its label: down folds it to a bar, up opens it. */
+.card-fold {
+  position: absolute;
+  top: 23px;
+  right: 22px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  color: #d6d3f5;
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+}
+
+.card-fold:hover {
+  color: #ffffff;
+  background: rgb(255 255 255 / 14%);
+}
+
+.card-fold:focus-visible {
+  outline: 3px solid #ffffff;
+  outline-offset: 2px;
+}
+
+.card-fold svg,
+.group-fold svg {
+  transition: transform 160ms ease;
+}
+
+.card-fold[aria-expanded='false'] svg,
+.group-fold[aria-expanded='false'] svg {
+  transform: rotate(180deg);
+}
+
+.now-upnext > .card-fold {
+  top: 16px;
+  right: 14px;
+  color: var(--muted);
+}
+
+.now-upnext > .card-fold:hover {
+  color: var(--accent-ink);
+  background: var(--accent-soft);
+}
+
+.now-upnext > .card-fold:focus-visible {
+  outline: 2px solid var(--accent);
+}
+
+/* Over the right-hand end of a bar. */
+.now-running[data-folded] > .card-fold,
+.now-upnext[data-folded] > .card-fold {
+  top: 10px;
+  right: 12px;
+}
+
+@media (max-width: 560px) {
+  .card-fold {
+    top: 13px;
+    right: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card-fold svg,
+  .group-fold svg {
+    transition: none;
+  }
+}
+
+.up-next-empty {
+  margin: 10px 0 14px;
+  color: var(--muted);
+}
+
+/* What rang, once fewer rings are ahead than Up next has rows. */
+.up-next-earlier-title {
+  margin: 4px 0 0;
+  padding-top: 14px;
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  border-top: 1px solid #ece9f5;
+}
+
+.up-next-earlier .up-next-row .up-next-time {
+  font-weight: 600;
+  color: var(--muted);
+}
+
+/*
+ * A card folded to one line: what it is, then at the end what to press and
+ * how far along it is, as a player shows a track. The arrow sits over the end.
+ */
+.card-bar {
+  display: flex;
+  gap: 10px 16px;
+  align-items: center;
+  min-height: 56px;
+  padding: 8px 58px 8px 22px;
+  border-radius: var(--radius-card);
+}
+
+.card-bar[data-tone='accent'] {
+  color: var(--accent-text);
+  background: var(--accent);
+  box-shadow: 0 10px 24px rgb(67 56 202 / 22%);
+}
+
+.card-bar[data-tone='plain'] {
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.card-bar-text {
+  display: flex;
+  flex: 1 1 auto;
+  gap: 2px 12px;
+  align-items: baseline;
+  min-width: 0;
+}
+
+.card-bar-label {
+  display: inline-flex;
+  flex: none;
+  gap: 8px;
+  align-items: center;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #d6d3f5;
+}
+
+.card-bar-name,
+.card-bar-detail {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.card-bar-name {
+  flex: none;
+  max-width: 100%;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.card-bar[data-tone='accent'] .card-bar-name {
+  flex: 0 1 auto;
+}
+
+.card-bar-detail {
+  font-weight: 600;
+}
+
+.card-bar-end {
+  display: flex;
+  flex: none;
+  gap: 10px;
+  align-items: center;
+  font-size: 0.9rem;
+  color: #d6d3f5;
+}
+
+.card-bar[data-tone='plain'] .card-bar-end {
+  font-weight: 650;
+  color: var(--accent-ink);
+}
+
+.card-bar-timer {
+  font-weight: 650;
+  color: var(--accent-text);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Stop or play, small and round, as on a tile. */
+.card-bar-button {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  color: var(--accent-ink);
+  background: #ffffff;
+  border: none;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+}
+
+.card-bar-button:hover:not([aria-disabled='true']) {
+  background: var(--accent-soft);
+}
+
+.card-bar-button:focus-visible {
+  outline: 3px solid #ffffff;
+  outline-offset: 2px;
+}
+
+.card-bar-button[aria-disabled='true'] {
+  opacity: 0.7;
+  cursor: default;
+}
+
+/* Wide enough for "12:03 / 45:00", so the Stop buttons of two runs line up. */
+@media (min-width: 561px) {
+  .card-bar-timer {
+    min-width: 6.6em;
+    text-align: right;
+  }
+}
+
+/* On a phone, what it is goes over its name, so the end keeps its room. */
+@media (max-width: 560px) {
+  .card-bar {
+    padding-left: 18px;
+  }
+
+  .card-bar-text {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  /* "Finished" or "stopped" is still read out, but leaves the name the room. */
+  .card-bar-how {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
 }
