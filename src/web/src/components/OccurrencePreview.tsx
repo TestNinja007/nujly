@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../api/client';
 import type { Occurrence, PreviewRequest } from '../api/types';
+import { namesPhrase } from '../lib/overlaps';
 import { ringParts } from '../lib/when';
 
 /**
@@ -18,12 +19,15 @@ export function OccurrencePreview({
   alarmId,
   timeZone,
   heading = 'When it rings next',
+  overlaps,
 }: {
   request?: PreviewRequest;
   alarmId?: string;
   /** The alarm's zone, when it is not in `request`. */
   timeZone?: string;
   heading?: string;
+  /** In the wizard, the rings it would share with other alarms, by instant (R-08). */
+  overlaps?: ReadonlyMap<string, readonly string[]>;
 }) {
   const preview = useQuery({
     queryKey: ['occurrences', alarmId ?? 'preview', request],
@@ -69,21 +73,41 @@ export function OccurrencePreview({
         </p>
       ) : rows.length > 0 ? (
         <ol className="occurrence-list" data-testid="occurrence-list">
-          {rows.map(({ occurrence, parts }) => (
-            <li key={occurrence.utc} className="occurrence-row" data-testid="occurrence-row">
-              <time dateTime={occurrence.utc} className="occurrence-when" data-testid="occurrence-local">
-                {parts ? (
+          {rows.map(({ occurrence, parts }) => {
+            const meets = overlaps?.get(occurrence.utc);
+            return (
+              <li
+                key={occurrence.utc}
+                className="occurrence-row"
+                data-overlap={meets ? true : undefined}
+                data-testid="occurrence-row"
+              >
+                <time
+                  dateTime={occurrence.utc}
+                  className="occurrence-when"
+                  data-testid="occurrence-local"
+                >
+                  {parts ? (
+                    <>
+                      {/* The space is for anything that reads the text; the grid ignores it. */}
+                      <span>{parts.day}</span>{' '}
+                      <span className="occurrence-time">{parts.time}</span>
+                    </>
+                  ) : (
+                    occurrence.local
+                  )}
+                </time>
+                {meets ? (
                   <>
-                    {/* The space is for anything that reads the text; the grid ignores it. */}
-                    <span>{parts.day}</span>{' '}
-                    <span className="occurrence-time">{parts.time}</span>
+                    {' '}
+                    <span className="occurrence-overlap" data-testid="occurrence-overlap">
+                      Overlaps with {namesPhrase(meets)}
+                    </span>
                   </>
-                ) : (
-                  occurrence.local
-                )}
-              </time>
-            </li>
-          ))}
+                ) : null}
+              </li>
+            );
+          })}
         </ol>
       ) : (
         <p className="empty-state" data-testid="occurrence-preview-empty">

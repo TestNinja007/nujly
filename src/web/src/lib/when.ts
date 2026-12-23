@@ -311,6 +311,18 @@ export function untilPhrase(milliseconds: number): string {
   return `in ${duration(Math.ceil(seconds / 60) * 60)}`;
 }
 
+/**
+ * How long ago something was: "just now" within the minute, then "16 min
+ * ago", and "2 h ago" once it is an hour or more, when the minutes no longer
+ * matter. Rounded down, as a clock that shows minutes would put it.
+ */
+export function agoPhrase(milliseconds: number): string {
+  const minutes = Math.floor(Math.max(0, milliseconds) / 60_000);
+  if (minutes < 1) return 'just now';
+  if (minutes < 60) return `${minutes} min ago`;
+  return `${Math.floor(minutes / 60)} h ago`;
+}
+
 /** A countdown on a clock face: "4:05", "31:05", "1:02:05". */
 export function countdown(milliseconds: number): string {
   const seconds = Math.max(0, Math.ceil(milliseconds / 1000));

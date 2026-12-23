@@ -140,9 +140,9 @@ export function AlarmsPage() {
       toast.push('success', `"${updated.name}" ${updated.enabled ? 'enabled' : 'disabled'}.`);
     },
     onSettled: () => {
-      // Enabling can create an R-08 collision, so the panel and the counts are
-      // both stale once a toggle lands.
-      void queryClient.invalidateQueries({ queryKey: ['conflicts', folderId] });
+      // Enabling can create an R-08 collision, with an alarm in any group, so
+      // every group's panel and these counts are stale once a toggle lands.
+      void queryClient.invalidateQueries({ queryKey: ['conflicts'] });
       void queryClient.invalidateQueries({ queryKey: ['upcoming'] });
       void queryClient.invalidateQueries({ queryKey: ['folder', folderId] });
       void queryClient.invalidateQueries({ queryKey: ['folder-summary', folderId] });
@@ -156,7 +156,7 @@ export function AlarmsPage() {
       const count = selected.size;
       setSelected(new Set());
       await queryClient.invalidateQueries({ queryKey: ['alarms', folderId] });
-      await queryClient.invalidateQueries({ queryKey: ['conflicts', folderId] });
+      await queryClient.invalidateQueries({ queryKey: ['conflicts'] });
       void queryClient.invalidateQueries({ queryKey: ['upcoming'] });
       await queryClient.invalidateQueries({ queryKey: ['folder-summary', folderId] });
       toast.push('success', `${count} alarm${count === 1 ? '' : 's'} ${enabled ? 'enabled' : 'disabled'}.`);
@@ -171,7 +171,7 @@ export function AlarmsPage() {
     onSuccess: async (_result, alarm) => {
       setPendingDelete(undefined);
       await queryClient.invalidateQueries({ queryKey: ['alarms', folderId] });
-      await queryClient.invalidateQueries({ queryKey: ['conflicts', folderId] });
+      await queryClient.invalidateQueries({ queryKey: ['conflicts'] });
       void queryClient.invalidateQueries({ queryKey: ['upcoming'] });
       await queryClient.invalidateQueries({ queryKey: ['folder', folderId] });
       await queryClient.invalidateQueries({ queryKey: ['folder-summary', folderId] });

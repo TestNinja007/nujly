@@ -527,21 +527,28 @@ export function nextOccurrence(spec: ScheduleSpec, from: Date): Occurrence | und
 }
 
 /**
- * R-08: the UTC instants two schedules share inside a window. Used both to
- * refuse colliding writes and to populate the conflicts panel.
+ * R-08: the UTC instants two schedules share inside a window. Used to
+ * populate the conflicts panel.
  */
 export function collidingInstants(
   a: ScheduleSpec,
   b: ScheduleSpec,
   window: { from: Date; to: Date },
 ): string[] {
-  const options = { ...window, limit: MAX_OCCURRENCES_PER_COMPARISON };
-  const first = new Set(occurrencesFor(a, options).map((occurrence) => occurrence.utc));
+  const first = new Set(everyOccurrenceIn(a, window).map((occurrence) => occurrence.utc));
   if (first.size === 0) return [];
 
-  return occurrencesFor(b, options)
+  return everyOccurrenceIn(b, window)
     .map((occurrence) => occurrence.utc)
     .filter((utc) => first.has(utc));
+}
+
+/** Every occurrence inside a window, as far as R-08 ever compares two schedules. */
+export function everyOccurrenceIn(
+  spec: ScheduleSpec,
+  window: { from: Date; to: Date },
+): Occurrence[] {
+  return occurrencesFor(spec, { ...window, limit: MAX_OCCURRENCES_PER_COMPARISON });
 }
 
 /**

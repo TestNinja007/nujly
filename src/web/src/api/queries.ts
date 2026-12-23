@@ -1,6 +1,6 @@
 import { queryOptions } from '@tanstack/react-query';
 import { api } from './client';
-import type { Folder, SequenceList, UpcomingList } from './types';
+import type { Folder, RecentList, SequenceList, UpcomingList } from './types';
 
 /** Every sequence, with any run under way: the Configuration page's list. */
 export const sequenceList = queryOptions({
@@ -28,4 +28,14 @@ export const upNextList = queryOptions({
   // does not crowd every other alarm out of the answer.
   queryFn: () =>
     api.get<UpcomingList>(`/me/upcoming?withinMinutes=${UP_NEXT_MINUTES}&limit=200`),
+});
+
+/**
+ * What rang in the last day and the run that ended last, for Up next and the
+ * Running card when nothing is ahead or under way. Under `['upcoming']` too,
+ * so a play or a stop refreshes it with the rest.
+ */
+export const recentList = queryOptions({
+  queryKey: ['upcoming', 'recent'],
+  queryFn: () => api.get<RecentList>('/me/recent'),
 });

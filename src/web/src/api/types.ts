@@ -194,13 +194,38 @@ export interface PreviewRequest {
   from?: string;
 }
 
+/** Two alarms that share an instant: A is in the group asked about, B anywhere. */
 export interface ConflictPair {
   alarmAId: string;
   alarmAName: string;
   alarmBId: string;
   alarmBName: string;
+  /** B's group, or null when it is in none. */
+  alarmBFolderId: string | null;
+  alarmBFolderName: string | null;
   firstUtc: string;
   collisionCount: number;
+}
+
+/**
+ * A schedule not yet saved, to check against R-08, and the alarm it replaces.
+ * Its group does not matter: R-08 covers every group.
+ */
+export interface ConflictCheckRequest extends Omit<PreviewRequest, 'from'> {
+  alarmId?: string;
+}
+
+/** An alarm a schedule not yet saved would ring at the same moment as (R-08), and where. */
+export interface ScheduleConflict {
+  alarmId: string;
+  alarmName: string;
+  /** Its group, or null when it is in none. */
+  folderId: string | null;
+  folderName: string | null;
+  /** How many instants the two would share in the window. */
+  collisionCount: number;
+  /** The first of them, earliest first, on the schedule's own clock: at most 50. */
+  collisions: Occurrence[];
 }
 
 export interface FolderSummary {
@@ -302,6 +327,43 @@ export interface UpcomingList {
 }
 
 export type StepKind = 'action' | 'pause';
+
+/** An alarm's latest ring in the last day, for Up next once few rings are ahead. */
+export interface RecentRing {
+  alarmId: string;
+  alarmName: string;
+  folderId: string | null;
+  folderName: string | null;
+  timezone: string;
+  utc: string;
+  local: string;
+  /** Rang because play was pressed, rather than by its own schedule. */
+  played: boolean;
+}
+
+/** The run that ended last, which the Running card shows while nothing runs. */
+export interface LastRun {
+  kind: 'alarm' | 'sequence';
+  runId: string;
+  /** The alarm's or the sequence's own id, to play it again. */
+  id: string;
+  name: string;
+  folderId: string | null;
+  folderName: string | null;
+  startedAt: string;
+  /** Its last ring or step, or the stop. */
+  endedAt: string;
+  endedReason: 'completed' | 'stopped';
+  /** An alarm's rings, and how many had come due when it ended. Null for a sequence. */
+  rings: { count: number; rung: number; everySeconds: number | null } | null;
+}
+
+export interface RecentList {
+  /** Each alarm's latest ring in the last day, newest first. */
+  rings: RecentRing[];
+  lastRun: LastRun | null;
+  now: string;
+}
 
 export interface SequenceStep {
   id: string;

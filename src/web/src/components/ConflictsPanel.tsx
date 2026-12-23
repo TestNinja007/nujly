@@ -4,10 +4,11 @@ import type { ConflictPair } from '../api/types';
 import { instantPhrase } from '../lib/when';
 
 /**
- * R-08 collisions currently present in a folder.
+ * R-08 collisions involving a folder's alarms. R-08 covers all of a person's
+ * alarms, so the other alarm in a pair may be in another group, or in none,
+ * and is then named with where it is.
  *
- * A-08: the caller only renders this once the folder holds two or more alarms,
- * since a single alarm can never collide with anything.
+ * A-08: the caller only renders this once the folder holds two or more alarms.
  *
  * The list is usually empty. R-08 refuses to create or update an alarm into a
  * collision, so the only way to reach this state is to enable an alarm that was
@@ -41,8 +42,8 @@ export function ConflictsPanel({ folderId }: { folderId: string }) {
         </div>
       ) : items.length === 0 ? (
         <p className="empty-state" data-testid="conflicts-panel-empty">
-          No two enabled alarms in this group share an instant in the next{' '}
-          {conflicts.data?.windowDays ?? 90} days.
+          No enabled alarm in this group shares an instant with another of your enabled
+          alarms in the next {conflicts.data?.windowDays ?? 90} days.
         </p>
       ) : (
         <ul className="conflict-list" data-testid="conflicts-list">
@@ -56,6 +57,9 @@ export function ConflictsPanel({ folderId }: { folderId: string }) {
             >
               <span data-testid="conflict-names">
                 <strong>{pair.alarmAName}</strong> and <strong>{pair.alarmBName}</strong>
+                {pair.alarmBFolderId === folderId
+                  ? null
+                  : ` (${pair.alarmBFolderName ?? 'not in a group'})`}
               </span>
               <span className="conflict-detail" data-testid="conflict-first-utc">
                 first {instantPhrase(pair.firstUtc, { sayToday: true })}
