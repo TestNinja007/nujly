@@ -422,7 +422,11 @@ export async function occurrenceRoutes(app: FastifyInstance): Promise<void> {
     '/folders/:id/conflicts',
     {
       schema: {
-        summary: 'R-08 collisions currently present in a folder',
+        summary: "R-08 collisions involving a folder's alarms",
+        description:
+          'Every colliding pair with at least one alarm in the folder. The other may be in ' +
+          "the folder too, in another of the person's folders, or in none, since R-08 " +
+          'covers them all; B carries its folder.',
         tags: ['folders'],
         params: IdParamsSchema,
         response: { 200: ConflictListSchema, ...errorResponses },

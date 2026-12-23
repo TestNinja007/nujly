@@ -8,6 +8,8 @@ export const TIMES_NAMED = 4;
 export interface Overlap {
   alarmId: string;
   name: string;
+  /** The other alarm's group, which may be any of them, or null when it is in none. */
+  folderName: string | null;
   /** The times of day they meet at, on the alarm's own clock, earliest in the day first. */
   times: string[];
   /** Whether they meet at other times of day too. */
@@ -45,6 +47,7 @@ export function describeOverlap(
   return {
     alarmId: conflict.alarmId,
     name: conflict.alarmName,
+    folderName: conflict.folderName,
     times: times.slice(0, TIMES_NAMED).map(clock),
     more: times.length > TIMES_NAMED,
     day: /^(today|tomorrow|yesterday)$/.test(day) ? day : `on ${day}`,

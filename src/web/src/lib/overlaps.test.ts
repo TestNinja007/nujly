@@ -31,6 +31,8 @@ const conflict = (
 ): ScheduleConflict => ({
   alarmId: 'a-123',
   alarmName: '123',
+  folderId: null,
+  folderName: null,
   collisionCount,
   collisions,
 });
@@ -42,12 +44,18 @@ describe('an overlap, in words', () => {
     expect(describeOverlap(conflict(listed, 182), ZONE)).toEqual({
       alarmId: 'a-123',
       name: '123',
+      folderName: null,
       times: ['05:45 PM', '05:55 PM'],
       more: false,
       day: 'today',
       oneDay: false,
       count: 182,
     });
+  });
+
+  it('keeps the group the other alarm is in, since R-08 covers every group', () => {
+    const elsewhere = { ...conflict([ring('2026-12-23', '09:00')]), folderName: 'Work' };
+    expect(describeOverlap(elsewhere, ZONE).folderName).toBe('Work');
   });
 
   it('says when they meet on one day alone, and which', () => {

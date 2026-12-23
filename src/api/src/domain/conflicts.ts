@@ -1,16 +1,12 @@
 import { clock } from '../clock.js';
 import { query } from '../db/pool.js';
-import {
-  collidingInstants,
-  everyOccurrenceIn,
-  type Occurrence,
-  type ScheduleSpec,
-} from '../recurrence/engine.js';
+import { everyOccurrenceIn, type Occurrence, type ScheduleSpec } from '../recurrence/engine.js';
 import type { AlarmRow } from './mappers.js';
 
 /**
- * R-08: two enabled alarms in one folder may not share a UTC instant within the
- * next 90 days.
+ * R-08: no two of a person's enabled alarms may share a UTC instant within the
+ * next 90 days, whatever groups they are in. Until 23 December 2026 the rule
+ * held within one group at a time, the alarms in no group counting as one more.
  *
  * The window is evaluated per request against the server clock, so moving the
  * test clock moves the window, and a pair that collides in month five only
@@ -21,6 +17,9 @@ export const CONFLICT_WINDOW_DAYS = 90;
 export interface Collision {
   alarmId: string;
   alarmName: string;
+  /** The other alarm's group, or null when it is in none. */
+  folderId: string | null;
+  folderName: string | null;
   utc: string;
 }
 
@@ -46,33 +45,30 @@ export function specFromRow(row: AlarmRow): ScheduleSpec {
   };
 }
 
+/** An enabled alarm, and the name of its group: null for the alarms in no group. */
+type PlacedAlarm = AlarmRow & { folder_name: string | null };
+
 /**
- * Every enabled alarm in the same scope, optionally excluding one by id.
- *
- * Unfiled alarms collide with each other and with nothing else: the bucket
- * behaves as one more folder, so the rule stays the same sentence wherever an
- * alarm happens to live.
+ * Every enabled alarm the person has, in any group or in none, optionally
+ * excluding one by id.
  */
-async function enabledSiblings(
-  userId: string,
-  folderId: string | null,
-  excludeAlarmId?: string,
-): Promise<AlarmRow[]> {
-  const params: (string | null)[] = [folderId ?? userId];
-  const scope = folderId ? 'folder_id = $1' : 'user_id = $1 AND folder_id IS NULL';
-  let sql = `SELECT id, folder_id, name, note, enabled, time_of_day, timezone, start_date,
-                    end_date, end_time, end_after_occurrences, speech_text, speech_final_text, speech_voice,
-                    end_time_of_day, repeat_every,
-                    repeat_unit, rule, self_destruct, starts_now, created_at, updated_at
-               FROM alarms
-              WHERE ${scope} AND enabled = true`;
+async function enabledAlarms(userId: string, excludeAlarmId?: string): Promise<PlacedAlarm[]> {
+  const params: string[] = [userId];
+  let sql = `SELECT a.id, a.folder_id, f.name AS folder_name, a.name, a.note, a.enabled,
+                    a.time_of_day, a.timezone, a.start_date, a.end_date, a.end_time,
+                    a.end_after_occurrences, a.speech_text, a.speech_final_text, a.speech_voice,
+                    a.end_time_of_day, a.repeat_every, a.repeat_unit, a.rule, a.self_destruct,
+                    a.starts_now, a.created_at, a.updated_at
+               FROM alarms a
+               LEFT JOIN folders f ON f.id = a.folder_id
+              WHERE a.user_id = $1 AND a.enabled = true`;
 
   if (excludeAlarmId) {
     params.push(excludeAlarmId);
-    sql += ` AND id <> $2`;
+    sql += ` AND a.id <> $2`;
   }
 
-  return (await query<AlarmRow>(sql, params)).rows;
+  return (await query<PlacedAlarm>(sql, params)).rows;
 }
 
 /** At most this many of the instants two alarms would share are listed; the count has the rest. */
@@ -82,6 +78,9 @@ export const MAX_LISTED_COLLISIONS = 50;
 export interface Conflict {
   alarmId: string;
   alarmName: string;
+  /** Its group, which may be any of the person's, or null when it is in none. */
+  folderId: string | null;
+  folderName: string | null;
   /** How many instants the two would share, across the whole window. */
   collisionCount: number;
   /** The first of them, earliest first, on the candidate's own clock. */
@@ -91,8 +90,8 @@ export interface Conflict {
 const ascending = (left: string, right: string) => (left < right ? -1 : left > right ? 1 : 0);
 
 /**
- * Every enabled alarm in the same scope that a candidate schedule would share
- * an instant with, and where, earliest first.
+ * Every enabled alarm of the person's that a candidate schedule would share an
+ * instant with, in whichever group, and where, earliest first.
  *
  * The wizard shows these while the schedule is being set, so a refusal at
  * Create is never the first the person hears of one; and Create refuses the
@@ -100,26 +99,27 @@ const ascending = (left: string, right: string) => (left < right ? -1 : left > r
  */
 export async function conflictsFor(
   userId: string,
-  folderId: string | null,
   candidate: ScheduleSpec,
   excludeAlarmId?: string,
 ): Promise<Conflict[]> {
   const window = conflictWindow();
-  const siblings = await enabledSiblings(userId, folderId, excludeAlarmId);
-  if (siblings.length === 0) return [];
+  const others = await enabledAlarms(userId, excludeAlarmId);
+  if (others.length === 0) return [];
 
   // Expanded once, however many alarms it is compared with.
   const rings = everyOccurrenceIn(candidate, window);
   if (rings.length === 0) return [];
 
   const conflicts: Conflict[] = [];
-  for (const sibling of siblings) {
-    const theirs = new Set(everyOccurrenceIn(specFromRow(sibling), window).map((ring) => ring.utc));
+  for (const other of others) {
+    const theirs = new Set(everyOccurrenceIn(specFromRow(other), window).map((ring) => ring.utc));
     const shared = rings.filter((ring) => theirs.has(ring.utc));
     if (shared.length === 0) continue;
     conflicts.push({
-      alarmId: sibling.id,
-      alarmName: sibling.name,
+      alarmId: other.id,
+      alarmName: other.name,
+      folderId: other.folder_id,
+      folderName: other.folder_name,
       collisionCount: shared.length,
       collisions: shared.slice(0, MAX_LISTED_COLLISIONS),
     });
@@ -134,28 +134,40 @@ export async function conflictsFor(
 }
 
 /**
- * The first collision a candidate schedule would have with an existing enabled
- * alarm in the same folder, or undefined when there is none.
+ * The first collision a candidate schedule would have with another of the
+ * person's enabled alarms, in any group, or undefined when there is none.
  *
  * Only called for alarms that are themselves enabled: a disabled alarm is
  * invisible to this rule in both directions.
  */
 export async function findCollision(
   userId: string,
-  folderId: string | null,
   candidate: ScheduleSpec,
   excludeAlarmId?: string,
 ): Promise<Collision | undefined> {
-  const [first] = await conflictsFor(userId, folderId, candidate, excludeAlarmId);
+  const [first] = await conflictsFor(userId, candidate, excludeAlarmId);
   if (!first) return undefined;
-  return { alarmId: first.alarmId, alarmName: first.alarmName, utc: first.collisions[0]!.utc };
+  return {
+    alarmId: first.alarmId,
+    alarmName: first.alarmName,
+    folderId: first.folderId,
+    folderName: first.folderName,
+    utc: first.collisions[0]!.utc,
+  };
 }
 
+/**
+ * Two enabled alarms that share an instant, at least one of them in the group
+ * asked about. A always is; B is in it too, in another group, or in none.
+ */
 export interface ConflictPair {
   alarmAId: string;
   alarmAName: string;
   alarmBId: string;
   alarmBName: string;
+  /** B's group, or null when it is in none. */
+  alarmBFolderId: string | null;
+  alarmBFolderName: string | null;
   /** The earliest instant the two share inside the window. */
   firstUtc: string;
   /** How many instants they share in total, across the whole window. */
@@ -163,40 +175,70 @@ export interface ConflictPair {
 }
 
 /**
- * Every colliding pair currently present in a folder. Non-empty only because
- * enabling an alarm does not run the check that creating one does; see the
- * README section on conflicts.
+ * Every colliding pair with an alarm in a group: two of its own, or one of its
+ * own and one of the person's others, wherever that one is. Non-empty only
+ * because enabling an alarm does not run the check that creating one does; see
+ * the README section on conflicts.
  */
 export async function conflictsInFolder(
   userId: string,
   folderId: string | null,
 ): Promise<ConflictPair[]> {
   const window = conflictWindow();
-  const alarms = await enabledSiblings(userId, folderId);
+  const alarms = await enabledAlarms(userId);
+  const own = alarms.filter((alarm) => alarm.folder_id === folderId);
+  if (own.length === 0) return [];
+
+  const utcsOf = (alarm: PlacedAlarm) =>
+    everyOccurrenceIn(specFromRow(alarm), window).map((ring) => ring.utc);
+  // Each alarm is expanded once, however many it is compared with: the group's
+  // own are kept, and each of the others is compared with them as it comes.
+  const ownRings = own.map((alarm) => new Set(utcsOf(alarm)));
   const pairs: ConflictPair[] = [];
 
-  for (let i = 0; i < alarms.length; i += 1) {
-    for (let j = i + 1; j < alarms.length; j += 1) {
-      const a = alarms[i]!;
-      const b = alarms[j]!;
-      const shared = collidingInstants(specFromRow(a), specFromRow(b), window);
-      const first = shared[0];
-      if (!first) continue;
-
-      // One entry per colliding pair rather than one per instant: two daily
-      // alarms on the same minute collide ninety times in the window, and
-      // ninety identical rows would tell the reader nothing the first does not.
-      pairs.push({
-        alarmAId: a.id,
-        alarmAName: a.name,
-        alarmBId: b.id,
-        alarmBName: b.name,
-        firstUtc: first,
-        collisionCount: shared.length,
-      });
+  /** The group's alarm at `index` against `b`, whose instants come earliest first. */
+  const compare = (index: number, b: PlacedAlarm, theirs: Iterable<string>) => {
+    const mine = ownRings[index]!;
+    let first: string | undefined;
+    let count = 0;
+    for (const utc of theirs) {
+      if (!mine.has(utc)) continue;
+      first ??= utc;
+      count += 1;
     }
+    if (first === undefined) return;
+
+    // One entry per colliding pair rather than one per instant: two daily
+    // alarms on the same minute collide ninety times in the window, and
+    // ninety identical rows would tell the reader nothing the first does not.
+    const a = own[index]!;
+    pairs.push({
+      alarmAId: a.id,
+      alarmAName: a.name,
+      alarmBId: b.id,
+      alarmBName: b.name,
+      alarmBFolderId: b.folder_id,
+      alarmBFolderName: b.folder_name,
+      firstUtc: first,
+      collisionCount: count,
+    });
+  };
+
+  for (let j = 1; j < own.length; j += 1) {
+    for (let i = 0; i < j; i += 1) compare(i, own[j]!, ownRings[j]!);
+  }
+  for (const other of alarms) {
+    if (other.folder_id === folderId) continue;
+    const theirs = utcsOf(other);
+    for (let i = 0; i < own.length; i += 1) compare(i, other, theirs);
   }
 
-  pairs.sort((left, right) => left.firstUtc.localeCompare(right.firstUtc));
+  // Ties break on the alarms' ids, so the order is stable across requests.
+  pairs.sort(
+    (left, right) =>
+      ascending(left.firstUtc, right.firstUtc) ||
+      ascending(left.alarmAId, right.alarmAId) ||
+      ascending(left.alarmBId, right.alarmBId),
+  );
   return pairs;
 }

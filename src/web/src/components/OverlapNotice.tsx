@@ -53,8 +53,9 @@ function Times({ times, more }: { times: string[]; more: boolean }) {
  * Where the alarm being set would ring at the same moment as another, shown
  * while its schedule is set, so that a refusal at Create is never the first
  * the person hears of it. nudgely is for getting on with one thing at a time,
- * so no two alarms in a group ring at once (R-08), and the alarms in no group
- * count as one group.
+ * so no two of a person's alarms ring at once, whatever group they are in
+ * (R-08). The other may be in a group the person is not looking at, so each
+ * is named with its group.
  *
  * Screen readers hear when the alarms it meets change, from a line kept for
  * them, rather than the whole notice again each time a count moves.
@@ -63,22 +64,17 @@ export function OverlapNotice({
   conflicts,
   windowDays,
   timeZone,
-  folderId,
-  groupName,
   isOff,
 }: {
   conflicts: readonly ScheduleConflict[];
   windowDays: number;
   /** The alarm's zone: the times are on its clock. */
   timeZone: string;
-  folderId: string;
-  groupName: string | undefined;
   /** An alarm being edited while it is off, which R-08 lets be saved. */
   isOff: boolean;
 }) {
   const overlaps = conflicts.map((conflict) => describeOverlap(conflict, { timeZone }));
   const others = overlaps.length === 1 ? 'another alarm' : `${overlaps.length} other alarms`;
-  const where = folderId ? `in ${groupName ?? 'this group'}` : 'outside a group';
 
   return (
     <>
@@ -103,17 +99,17 @@ export function OverlapNotice({
                 data-testid="wizard-overlap"
                 data-alarm-id={overlap.alarmId}
               >
-                <strong>{overlap.name}</strong> at{' '}
+                <strong>{overlap.name}</strong> ({overlap.folderName ?? 'not in a group'}) at{' '}
                 <Times times={overlap.times} more={overlap.more} />
                 {whenPhrase(overlap, windowDays)}
               </li>
             ))}
           </ul>
-          {/* Not "or put it in another group": that would only move the overlap. */}
+          {/* Not "or put it in another group": every group counts. */}
           <p className="overlap-why">
             {isOff ? 'It is off, so it can still be saved. ' : ''}
-            No two alarms {where} ring at once, so nothing interrupts what you are doing. Change
-            its time or how often it repeats.
+            No two of your alarms ring at once, whatever group they are in, so nothing interrupts
+            what you are doing. Change its time or how often it repeats.
           </p>
         </section>
       ) : null}

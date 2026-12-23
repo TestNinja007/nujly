@@ -615,7 +615,7 @@ function LastRunCard({
   );
 }
 
-/** Before anything has run: the same blue card, saying how to start something. */
+/** Before anything has run: the same blue card, saying only that nothing is running. */
 function NothingRunCard({ folded }: { folded: boolean }) {
   const headingId = useId();
   const card = useRef<HTMLElement>(null);
@@ -651,7 +651,6 @@ function NothingRunCard({ folded }: { folded: boolean }) {
         <h2 id={headingId} className="running-name">
           Nothing running
         </h2>
-        <p className="running-step">Press play on any alarm below, and it counts down here.</p>
       </div>
 
       <RunRing value="0:00" gone={0} />

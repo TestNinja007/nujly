@@ -194,18 +194,24 @@ export interface PreviewRequest {
   from?: string;
 }
 
+/** Two alarms that share an instant: A is in the group asked about, B anywhere. */
 export interface ConflictPair {
   alarmAId: string;
   alarmAName: string;
   alarmBId: string;
   alarmBName: string;
+  /** B's group, or null when it is in none. */
+  alarmBFolderId: string | null;
+  alarmBFolderName: string | null;
   firstUtc: string;
   collisionCount: number;
 }
 
-/** A schedule not yet saved, to check against R-08: its group, and the alarm it replaces. */
+/**
+ * A schedule not yet saved, to check against R-08, and the alarm it replaces.
+ * Its group does not matter: R-08 covers every group.
+ */
 export interface ConflictCheckRequest extends Omit<PreviewRequest, 'from'> {
-  folderId: string | null;
   alarmId?: string;
 }
 
@@ -213,6 +219,9 @@ export interface ConflictCheckRequest extends Omit<PreviewRequest, 'from'> {
 export interface ScheduleConflict {
   alarmId: string;
   alarmName: string;
+  /** Its group, or null when it is in none. */
+  folderId: string | null;
+  folderName: string | null;
   /** How many instants the two would share in the window. */
   collisionCount: number;
   /** The first of them, earliest first, on the schedule's own clock: at most 50. */

@@ -684,13 +684,14 @@ each of these:
 - **While nothing runs, the Running card shows the last run** on the same
   blue card, with only the words changed: **"All quiet"**, its name and
   pattern, "Stopped at 04:31 PM. Play it again, or pick something new.", and
-  **Play** where Stop was. Before anything has run it says **"Nothing
-  running"**, and "Press play on any alarm below, and it counts down here."
-  The owner picked "All quiet" from three wordings; the others were "Nothing
-  running" with "Go again?", and "What's next?". The heading was "Nothing
-  has run yet" until the owner chose "Nothing running" later the same day.
-  The line under it had also pointed to a sequence in Configuration, which
-  a newcomer would first have to make, so it went at the same time.
+  **Play** where Stop was. Before anything has run it says only **"Nothing
+  running"**. The owner picked "All quiet" from three wordings; the others
+  were "Nothing running" with "Go again?", and "What's next?". The heading
+  was "Nothing has run yet" until the owner chose "Nothing running" later
+  the same day. The line under it had also pointed to a sequence in
+  Configuration, which a newcomer would first have to make, so that part
+  went at the same time, and the rest, "Press play on any alarm below, and
+  it counts down here.", on 23 December 2026, the owner's choice.
 - **Up next keeps its five rows.** When fewer than five alarms are due in the
   next day, the rest are the alarms that rang most recently, in the last day,
   by their schedule or by play, newest first and each once, under
@@ -777,6 +778,13 @@ whoever makes the alarm sees where it would overlap, properly. Until then
 the wizard said only, at Create, that it "would fire at the same moment as"
 the other, in a message that went after five seconds and never said when.
 
+*Decided later the same day, by the owner:* **R-08 covers every alarm a
+person has, whatever group it is in.** The reason, getting on with a task
+without interruption, holds across groups, so no two alarms that are on may
+ring at the same moment anywhere. Until then it held within one group at a
+time, with the alarms in no group as one more group. The README's R-08 says
+so.
+
 It came up beside the owner's own alarm "123", every minute from 17:32 to
 17:55, every day. A second alarm with no group, made with Now at 17:35 and
 repeating every 10 minutes until 17:55, was refused. Now's first ring is
@@ -785,23 +793,29 @@ silent, so it would have rung at 17:45 and 17:55, which "123" rings too.
 These were chosen while building it, and the owner had not yet seen them:
 
 - **From step 2, where the time is set, a notice above Next and Create**
-  names each alarm it would ring with, the times of day on its own clock,
-  from when, and how often: "123 at 05:35 PM, 05:45 PM and 05:55 PM, from
-  today: 270 times in the next 90 days."
+  names each alarm it would ring with and its group, the times of day on
+  its own clock, from when, and how often: "123 (not in a group) at 05:35
+  PM, 05:45 PM and 05:55 PM, from today: 270 times in the next 90 days."
 - **Review marks every shared ring** in When it rings next: its time in red,
   and "Overlaps with 123" beside it.
 - **Nothing is disabled.** Next and Create work as before, and Create is
   still refused, with the same message, after which the notice is checked
   again.
-- **It never suggests another group,** which would only move the overlap.
-  It suggests a different time, or a different repeat.
+- **It never suggests another group,** which cannot help, since every group
+  counts. It suggests a different time, or a different repeat.
 - **It is checked once the schedule settles,** 300 ms after a change, and
   only once Next would let it through, so a half-set window asks nothing.
 - **An alarm edited while it is off is told it can still be saved,** as
   R-08 allows.
 - **The server answers with the check Create runs,** at `POST
-  /alarms/conflicts`, so the two cannot disagree. It refuses another
-  person's group, and a schedule the person's tier refuses.
+  /alarms/conflicts`, so the two cannot disagree. It refuses a schedule the
+  person's tier refuses.
+- **A refusal names the other alarm's group,** since it may be one the
+  person is not looking at: "This alarm would fire at the same moment as
+  "Standup" in Work.", or "…, which is not in a group."
+- **A group's Conflicts panel lists every overlap one of its alarms has,**
+  with an alarm in the same group, in another or in none, and names the
+  other's group when it is not this one.
 - **Screen readers hear one line** when the alarms it meets change, not the
   whole notice each time a count moves.
 
@@ -809,11 +823,13 @@ No test case covers the notice; that is the owner's to write.
 
 Three things are still open, and settling them is the owner's call:
 
-- **R-08 covers one group at a time,** so alarms in two groups may still
-  ring at once. The owner's reason reaches further than the rule does.
 - **Turning an alarm on skips the check,** by `docs/decisions/0004`, so the
   group's Conflicts panel has something to show.
 - **Play is never checked.**
+- **A group with one alarm shows no Conflicts panel** (A-08, written when
+  one alarm could not collide with anything), so an overlap with an alarm in
+  a group of one shows only on the other alarm's group, and only if that
+  group holds two or more.
 
 ## Deployment
 

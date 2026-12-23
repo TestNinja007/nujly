@@ -332,11 +332,7 @@ export function WizardPage({ mode }: { mode: 'create' | 'edit' }) {
     (!form.repeatWithinDay || Number.parseInt(form.repeatEvery, 10) > 0) &&
     isTimeZone(form.timezone);
   const overlapCheck = useOverlaps(
-    {
-      ...scheduleOf(timing),
-      folderId: form.folderId || null,
-      ...(mode === 'edit' && alarmId ? { alarmId } : {}),
-    },
+    { ...scheduleOf(timing), ...(mode === 'edit' && alarmId ? { alarmId } : {}) },
     checkable,
   );
   const conflicts = checkable ? (overlapCheck.data?.items ?? []) : [];
@@ -360,7 +356,8 @@ export function WizardPage({ mode }: { mode: 'create' | 'edit' }) {
     onSuccess: async (alarm) => {
       if (mode === 'create') await discardDraft.mutateAsync();
       await queryClient.invalidateQueries({ queryKey: ['alarms'] });
-      await queryClient.invalidateQueries({ queryKey: ['conflicts', alarm.folderId] });
+      // R-08 spans every group, so any group's panel may have changed.
+      await queryClient.invalidateQueries({ queryKey: ['conflicts'] });
       void queryClient.invalidateQueries({ queryKey: ['upcoming'] });
       toast.push('success', `"${alarm.name}" ${mode === 'create' ? 'created' : 'saved'}.`);
       void navigate(`/folders/${folderParam(alarm.folderId)}`);
@@ -937,8 +934,6 @@ export function WizardPage({ mode }: { mode: 'create' | 'edit' }) {
         conflicts={conflicts}
         windowDays={overlapCheck.data?.windowDays ?? 90}
         timeZone={form.timezone}
-        folderId={form.folderId}
-        groupName={folders.data?.items.find((item) => item.id === form.folderId)?.name}
         isOff={mode === 'edit' && existing.data?.enabled === false}
       />
 

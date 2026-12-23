@@ -218,11 +218,18 @@ export const FolderSummarySchema = Type.Object({
   nextOccurrence: Type.Union([OccurrenceSchema, Type.Null()]),
 });
 
+/**
+ * Two alarms that share an instant, at least one of them in the group asked
+ * about: A always is, and B is in it too, in another group, or in none.
+ */
 export const ConflictPairSchema = Type.Object({
   alarmAId: UuidSchema,
   alarmAName: Type.String(),
   alarmBId: UuidSchema,
   alarmBName: Type.String(),
+  /** B's group, or null when it is in none. */
+  alarmBFolderId: Type.Union([UuidSchema, Type.Null()]),
+  alarmBFolderName: Type.Union([Type.String(), Type.Null()]),
   firstUtc: Type.String(),
   collisionCount: Type.Integer(),
 });
@@ -234,14 +241,13 @@ export const ConflictListSchema = Type.Object({
 
 /**
  * A schedule not yet saved, checked against R-08 before it is: the schedule
- * as preview takes it, the group it would be in, and, for an edit, the alarm
- * it would replace, which is never compared with itself.
+ * as preview takes it and, for an edit, the alarm it would replace, which is
+ * never compared with itself. Which group it would be in does not matter:
+ * R-08 covers every group.
  */
 export const ConflictCheckBodySchema = Type.Object(
   {
     ...scheduleProperties,
-    /** Omitted or null for the alarms in no group. */
-    folderId: Type.Optional(Type.Union([UuidSchema, Type.Null()])),
     alarmId: Type.Optional(UuidSchema),
   },
   { additionalProperties: false },
@@ -252,6 +258,9 @@ export type ConflictCheckBody = Static<typeof ConflictCheckBodySchema>;
 export const ScheduleConflictSchema = Type.Object({
   alarmId: UuidSchema,
   alarmName: Type.String(),
+  /** Its group, or null when it is in none. */
+  folderId: Type.Union([UuidSchema, Type.Null()]),
+  folderName: Type.Union([Type.String(), Type.Null()]),
   /** How many instants the two would share in the window. */
   collisionCount: Type.Integer(),
   /** The first of them, earliest first, on the schedule's own clock: at most 50. */

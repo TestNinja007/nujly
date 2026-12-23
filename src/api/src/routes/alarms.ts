@@ -72,22 +72,28 @@ async function assertOwnsFolder(
   if (!row) throw notFound('Group');
 }
 
-/** R-08: refuse a write that would put two enabled alarms on the same instant. */
+/**
+ * R-08: refuse a write that would put two of a person's enabled alarms on the
+ * same instant, whatever groups they are in. The other alarm may be in a group
+ * the person is not looking at, so the message says which.
+ */
 async function assertNoCollision(
   userId: string,
-  folderId: string | null,
-  candidate: Parameters<typeof findCollision>[2],
+  candidate: Parameters<typeof findCollision>[1],
   excludeAlarmId?: string,
 ): Promise<void> {
-  const collision = await findCollision(userId, folderId, candidate, excludeAlarmId);
+  const collision = await findCollision(userId, candidate, excludeAlarmId);
   if (!collision) return;
 
+  const where =
+    collision.folderName === null ? ', which is not in a group' : ` in ${collision.folderName}`;
   throw conflict(
-    `This alarm would fire at the same moment as "${collision.alarmName}".`,
+    `This alarm would fire at the same moment as "${collision.alarmName}"${where}.`,
     {
       details: {
         conflictingAlarmId: collision.alarmId,
         conflictingAlarmName: collision.alarmName,
+        conflictingFolderId: collision.folderId,
         utc: collision.utc,
       },
     },
@@ -268,19 +274,16 @@ export async function alarmRoutes(app: FastifyInstance): Promise<void> {
       schema: {
         summary: 'The R-08 collisions a schedule not yet saved would have',
         description:
-          'What the wizard shows while a schedule is set: every enabled alarm in the ' +
-          'same group, or among the alarms in no group, that it would share an instant ' +
-          'with in the next 90 days, how many, and the first of them. Create and update ' +
-          'refuse the first. Nothing is persisted.',
+          'What the wizard shows while a schedule is set: every one of the ' +
+          "person's enabled alarms, in any group or in none, that it would share an " +
+          'instant with in the next 90 days, its group, how many, and the first of ' +
+          'them. Create and update refuse the first. Nothing is persisted.',
         tags: ['alarms'],
         body: ConflictCheckBodySchema,
         response: { 200: ScheduleConflictListSchema, ...errorResponses },
       },
     },
     async (request) => {
-      const folderId = request.body.folderId ?? null;
-      // Another person's group reads as missing, and so do its alarms' names.
-      await assertOwnsFolder(request.user!.id, folderId);
       const { timezone } = validateSchedule(request.body);
       // No dearer than the save it is about: what the tier refuses there, it refuses here.
       assertScheduleAllowed(await tierOf(request.user!.id), request.body);
@@ -288,7 +291,6 @@ export async function alarmRoutes(app: FastifyInstance): Promise<void> {
       return {
         items: await conflictsFor(
           request.user!.id,
-          folderId,
           {
             timeOfDay: request.body.timeOfDay,
             timezone,
@@ -331,7 +333,7 @@ export async function alarmRoutes(app: FastifyInstance): Promise<void> {
       const enabled = request.body.enabled ?? true;
       // A disabled alarm is invisible to R-08, so the check is skipped entirely.
       if (enabled) {
-        await assertNoCollision(request.user!.id, folderId, {
+        await assertNoCollision(request.user!.id, {
           timeOfDay: request.body.timeOfDay,
           timezone,
           startDate: request.body.startDate,
@@ -443,7 +445,6 @@ export async function alarmRoutes(app: FastifyInstance): Promise<void> {
       if (existing.enabled) {
         await assertNoCollision(
           request.user!.id,
-          folderId,
           {
             timeOfDay: request.body.timeOfDay,
             timezone,
