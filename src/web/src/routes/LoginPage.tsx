@@ -1,10 +1,11 @@
-import { useState, type FormEvent } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useRef, useState, type FormEvent } from 'react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router-dom';
 import { ApiError, api } from '../api/client';
 import type { Session } from '../api/types';
 import { Logo } from '../components/Logo';
 import { PasswordField } from '../components/PasswordField';
+import { useServerFlags } from '../hooks/useServerFlags';
 
 export function LoginPage() {
   const navigate = useNavigate();
@@ -14,12 +15,9 @@ export function LoginPage() {
 
   // The server decides whether accounts can be created, so the link only
   // appears where registration is actually open.
-  const health = useQuery({
-    queryKey: ['health'],
-    queryFn: () => api.get<{ registrationOpen: boolean }>('/health'),
-    staleTime: Number.POSITIVE_INFINITY,
-    retry: false,
-  });
+  const flags = useServerFlags();
+  const sharedAccount = flags.demoMode ? flags.demoAccount : undefined;
+  const submit = useRef<HTMLButtonElement>(null);
 
   const login = useMutation({
     mutationFn: (credentials: { email: string; password: string }) =>
@@ -112,6 +110,7 @@ export function LoginPage() {
         />
 
         <button
+          ref={submit}
           type="submit"
           className="button button-primary"
           disabled={login.isPending}
@@ -126,13 +125,43 @@ export function LoginPage() {
           </Link>
         </p>
 
-        {health.data?.registrationOpen ? (
+        {flags.registrationOpen ? (
           <p className="form-footer">
             No account yet?{' '}
             <Link to="/register" data-testid="register-link">
               Create one
             </Link>
           </p>
+        ) : null}
+
+        {/*
+          The public sandbox's shared account, which the README publishes, so
+          a visitor can look round without signing up. Only the ordinary
+          user: the administrator can see every account's address. It fills
+          the form in, rather than signing in, so it is plain which account it
+          is (23 December 2026).
+        */}
+        {sharedAccount ? (
+          <div className="sandbox-account" data-testid="login-demo-account">
+            <p className="form-footer">
+              Just looking? Everyone can use the sandbox&rsquo;s shared account,{' '}
+              <strong>{sharedAccount.email}</strong>.
+            </p>
+            <button
+              type="button"
+              className="button"
+              onClick={() => {
+                setEmail(sharedAccount.email);
+                setPassword(sharedAccount.password);
+                setMissing({});
+                login.reset();
+                submit.current?.focus();
+              }}
+              data-testid="login-demo-account-button"
+            >
+              Fill in the shared account
+            </button>
+          </div>
         ) : null}
       </form>
     </main>

@@ -9,15 +9,23 @@
  * The ring is the day that follows, with noon at the top and midnight at the
  * bottom: the stretch from now until 18:00 lit, and a dot for each nudge.
  *
- * An illustration, not a form. Nothing in it can be clicked or typed into, so
- * it is drawn with plain elements rather than inputs, and hidden from screen
- * readers, which hear the caption's one sentence instead.
+ * An illustration, not a form. Nothing in it can be typed into, so it is
+ * drawn with plain elements rather than inputs, and hidden from screen
+ * readers, which hear the caption's one sentence instead. Its one control is
+ * Hear it, which speaks the routine's message in the browser's own voice, as
+ * a nudge does: an outside review's suggestion, which the owner took on
+ * 23 December 2026.
  *
  * The routine is the owner's pick of three with a study behind them, none
  * of them an example the page already uses: recalling what you have read
  * beats reading it again (Roediger and Karpicke, 2006). CLAUDE.md has the
  * two it replaced, and why.
  */
+import { speak, speechSupported } from '../lib/speech';
+import { SpeakerIcon } from './icons';
+
+/** What Recall says, here and in Hear it. */
+const MESSAGE = 'Close the book. What do you remember?';
 
 /**
  * Hours since midnight. The demo pretends the routine is made at 10:30; the
@@ -140,6 +148,27 @@ function DayRing() {
   );
 }
 
+/**
+ * Speaks Recall's message as a nudge would, in the browser's own voice, so a
+ * visitor can hear what nudgely sounds like before signing up. Where the
+ * browser has no voice it is not offered. Pressed again, it starts over.
+ */
+function HearIt() {
+  if (!speechSupported()) return null;
+
+  return (
+    <button
+      type="button"
+      className="landing-hear"
+      onClick={() => speak(MESSAGE)}
+      data-testid="landing-hear-button"
+    >
+      <SpeakerIcon size={15} />
+      Hear it<span className="visually-hidden">: &ldquo;{MESSAGE}&rdquo;</span>
+    </button>
+  );
+}
+
 export function LandingDemo() {
   return (
     <figure className="landing-demo" data-testid="landing-demo">
@@ -149,10 +178,16 @@ export function LandingDemo() {
         18:00.
       </figcaption>
 
-      <div className="landing-demo-mock" aria-hidden="true">
-        <p className="landing-demo-label">Made in seconds</p>
+      {/*
+        Hidden from screen readers part by part rather than as a whole, since
+        a control may not sit inside something hidden: all of it but Hear it.
+      */}
+      <div className="landing-demo-mock">
+        <p className="landing-demo-label" aria-hidden="true">
+          Made in seconds
+        </p>
 
-        <div className="landing-demo-step landing-demo-basics">
+        <div className="landing-demo-step landing-demo-basics" aria-hidden="true">
           <p className="landing-demo-step-title">
             <span className="landing-demo-number">1</span>
             Basics
@@ -177,14 +212,14 @@ export function LandingDemo() {
                 Spoken message <span className="landing-demo-optional">(optional)</span>
               </span>
               <span className="landing-demo-input landing-demo-focused">
-                Close the book. What do you remember?
+                {MESSAGE}
                 <span className="landing-demo-caret" />
               </span>
             </div>
           </div>
         </div>
 
-        <div className="landing-demo-step landing-demo-timing">
+        <div className="landing-demo-step landing-demo-timing" aria-hidden="true">
           <p className="landing-demo-step-title">
             <span className="landing-demo-number">2</span>
             Timing and repetition
@@ -217,13 +252,16 @@ export function LandingDemo() {
 
         <div className="landing-demo-step landing-demo-talk">
           <p className="landing-demo-step-title">
-            <span className="landing-demo-number">3</span>
-            Then it talks
+            <span className="landing-demo-number" aria-hidden="true">
+              3
+            </span>
+            <span aria-hidden="true">Then it talks</span>
+            <HearIt />
           </p>
-          <p className="landing-demo-summary">
-            In 30 minutes: &ldquo;Close the book. What do you remember?&rdquo;
+          <p className="landing-demo-summary" aria-hidden="true">
+            In 30 minutes: &ldquo;{MESSAGE}&rdquo;
           </p>
-          <div className="landing-ring">
+          <div className="landing-ring" aria-hidden="true">
             <DayRing />
           </div>
         </div>
