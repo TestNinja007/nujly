@@ -1,14 +1,15 @@
-import { afterEach, describe, expect, it } from 'vitest';
-import { config } from '../config.js';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SEED_USERS } from '../seed/users.js';
 import { BOOT_ELEMENT_ID, pageBoot, withBoot } from './webPage.js';
 
-// The flags are read when the page is sent, so a test can set them.
-const flags = config as { demoMode: boolean; registrationOpen: boolean };
-const original = { demoMode: config.demoMode, registrationOpen: config.registrationOpen };
+// The real config insists on DATABASE_URL as it loads, and the job that runs
+// these tests has no database. The page reads only these two flags, when it
+// is sent, so they stand in for it, and a test can set them.
+const flags = vi.hoisted(() => ({ demoMode: false, registrationOpen: false }));
+vi.mock('../config.js', () => ({ config: flags }));
 
 afterEach(() => {
-  Object.assign(flags, original);
+  Object.assign(flags, { demoMode: false, registrationOpen: false });
 });
 
 const PAGE = `<!doctype html>
