@@ -9,7 +9,12 @@ import { isUniqueViolation, query, queryOne } from '../db/pool.js';
 import { conflict, notFound } from '../errors.js';
 import { toAlarm, type AlarmRow } from '../domain/mappers.js';
 import { startRun, stopRun, toAlarmRun } from '../domain/alarmRuns.js';
-import { findCollision, specFromRow } from '../domain/conflicts.js';
+import {
+  CONFLICT_WINDOW_DAYS,
+  conflictsFor,
+  findCollision,
+  specFromRow,
+} from '../domain/conflicts.js';
 import { assertCanAddAlarm, assertScheduleAllowed, tierOf } from '../domain/tiers.js';
 import { validateSchedule } from '../domain/validation.js';
 import { nextOccurrence } from '../recurrence/engine.js';
@@ -18,11 +23,14 @@ import {
   AlarmListSchema,
   AlarmRunSchema,
   AlarmSchema,
+  ConflictCheckBodySchema,
   CreateAlarmBodySchema,
   BulkEnableBodySchema,
   ListAlarmsQuerySchema,
+  ScheduleConflictListSchema,
   UpdateAlarmBodySchema,
   type BulkEnableBody,
+  type ConflictCheckBody,
   type CreateAlarmBody,
   type ListAlarmsQuery,
   type UpdateAlarmBody,
@@ -250,6 +258,53 @@ export async function alarmRoutes(app: FastifyInstance): Promise<void> {
         total,
         page,
         pageSize,
+      };
+    },
+  );
+
+  app.post<{ Body: ConflictCheckBody }>(
+    '/alarms/conflicts',
+    {
+      schema: {
+        summary: 'The R-08 collisions a schedule not yet saved would have',
+        description:
+          'What the wizard shows while a schedule is set: every enabled alarm in the ' +
+          'same group, or among the alarms in no group, that it would share an instant ' +
+          'with in the next 90 days, how many, and the first of them. Create and update ' +
+          'refuse the first. Nothing is persisted.',
+        tags: ['alarms'],
+        body: ConflictCheckBodySchema,
+        response: { 200: ScheduleConflictListSchema, ...errorResponses },
+      },
+    },
+    async (request) => {
+      const folderId = request.body.folderId ?? null;
+      // Another person's group reads as missing, and so do its alarms' names.
+      await assertOwnsFolder(request.user!.id, folderId);
+      const { timezone } = validateSchedule(request.body);
+      // No dearer than the save it is about: what the tier refuses there, it refuses here.
+      assertScheduleAllowed(await tierOf(request.user!.id), request.body);
+
+      return {
+        items: await conflictsFor(
+          request.user!.id,
+          folderId,
+          {
+            timeOfDay: request.body.timeOfDay,
+            timezone,
+            startDate: request.body.startDate,
+            endDate: request.body.endDate ?? null,
+            endTime: request.body.endTime ?? null,
+            endAfterOccurrences: request.body.endAfterOccurrences ?? null,
+            endTimeOfDay: request.body.endTimeOfDay ?? null,
+            repeatEvery: request.body.repeatEvery ?? null,
+            repeatUnit: request.body.repeatUnit ?? null,
+            rule: normaliseRule(request.body.rule),
+            startsNow: request.body.startsNow ?? false,
+          },
+          request.body.alarmId,
+        ),
+        windowDays: CONFLICT_WINDOW_DAYS,
       };
     },
   );

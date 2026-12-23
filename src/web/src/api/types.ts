@@ -203,6 +203,22 @@ export interface ConflictPair {
   collisionCount: number;
 }
 
+/** A schedule not yet saved, to check against R-08: its group, and the alarm it replaces. */
+export interface ConflictCheckRequest extends Omit<PreviewRequest, 'from'> {
+  folderId: string | null;
+  alarmId?: string;
+}
+
+/** An alarm a schedule not yet saved would ring at the same moment as (R-08), and where. */
+export interface ScheduleConflict {
+  alarmId: string;
+  alarmName: string;
+  /** How many instants the two would share in the window. */
+  collisionCount: number;
+  /** The first of them, earliest first, on the schedule's own clock: at most 50. */
+  collisions: Occurrence[];
+}
+
 export interface FolderSummary {
   alarmCount: number;
   enabledCount: number;
@@ -302,6 +318,43 @@ export interface UpcomingList {
 }
 
 export type StepKind = 'action' | 'pause';
+
+/** An alarm's latest ring in the last day, for Up next once few rings are ahead. */
+export interface RecentRing {
+  alarmId: string;
+  alarmName: string;
+  folderId: string | null;
+  folderName: string | null;
+  timezone: string;
+  utc: string;
+  local: string;
+  /** Rang because play was pressed, rather than by its own schedule. */
+  played: boolean;
+}
+
+/** The run that ended last, which the Running card shows while nothing runs. */
+export interface LastRun {
+  kind: 'alarm' | 'sequence';
+  runId: string;
+  /** The alarm's or the sequence's own id, to play it again. */
+  id: string;
+  name: string;
+  folderId: string | null;
+  folderName: string | null;
+  startedAt: string;
+  /** Its last ring or step, or the stop. */
+  endedAt: string;
+  endedReason: 'completed' | 'stopped';
+  /** An alarm's rings, and how many had come due when it ended. Null for a sequence. */
+  rings: { count: number; rung: number; everySeconds: number | null } | null;
+}
+
+export interface RecentList {
+  /** Each alarm's latest ring in the last day, newest first. */
+  rings: RecentRing[];
+  lastRun: LastRun | null;
+  now: string;
+}
 
 export interface SequenceStep {
   id: string;

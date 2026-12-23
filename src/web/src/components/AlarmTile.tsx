@@ -1,8 +1,10 @@
 import type { DragEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { describeRule, describeWindow, type Alarm } from '../api/types';
+import { ringsInDay } from '../lib/dayRings';
 import { clock } from '../lib/when';
 import { PlayIcon, StopIcon } from './icons';
+import { RingMarks } from './RingMarks';
 import { RowMenu, type RowMenuItem } from './RowMenu';
 
 /** What a dragged tile carries, so a drop can tell an alarm from anything else. */
@@ -56,7 +58,7 @@ interface AlarmTileProps {
 /**
  * One alarm on the dashboard: dragged onto another group to move it, clicked
  * to open it, and played from its button, which plays it now as if now were
- * its start time.
+ * its start time. A mark for each ring in its day draws its pattern.
  *
  * The name is a link stretched over the whole tile, so a click anywhere opens
  * the alarm. It is not draggable itself, which hands the drag to the tile:
@@ -113,6 +115,7 @@ export function AlarmTile({
         {alarm.enabled ? '' : ' · disabled'}
         {alarm.selfDestruct ? ' · self-destructs' : ''}
       </span>
+      <RingMarks count={ringsInDay(alarm)} testId="alarm-tile-rings" />
       {repeatWindow ? <span className="alarm-tile-detail">{repeatWindow}</span> : null}
       <span className="alarm-tile-menu">
         <RowMenu

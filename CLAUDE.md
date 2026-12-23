@@ -560,10 +560,11 @@ under the parts that are. From the top:
     words as the alarm's name. The chips under it are the person's recent
     ones. Reading phrases such as "tea at 4" was offered and not chosen. The
     microphone stays hidden until voice is built.
-- **Then C's Running card and Up next,** each only when there is something to
-  show: the blue card while an alarm or a sequence runs, with Stop, and Up
-  next while anything is due.
-- **Then E's group cards,** each tinted its group's colour.
+- **Then C's Running card and Up next,** always there, each folding to a
+  bar; see "The dashboard's two cards". Until 22 December 2026 each showed
+  only when there was something in it.
+- **Then E's group cards,** each tinted its group's colour. Each group is
+  already a tile of its own that folds; see "Each group a tile that folds".
 - **Inside a group, each alarm is one of C's cards:** its name, what it does,
   a bar drawing its pattern, and one quick action, **play**.
 
@@ -631,7 +632,8 @@ seen them:
   starting again.
 - **Up next looks a day ahead,** the most the server gives, and shows five
   alarms, each once, at its next ring. It shows no sequence steps; the
-  Running card has those.
+  Running card has those. What fills it when fewer are due is in "The
+  dashboard's two cards".
 - The dashboard is 1200 px wide, as the samples draw it, so the Running card
   and Up next sit side by side.
 - Administrators' item in the initials' menu is called **Accounts**, the
@@ -665,6 +667,153 @@ chosen while building it, and the owner had not yet seen them:
   press, so there is nothing to wait for.
 
 No test case covers play or Now's count; those are the owner's to write.
+
+### The dashboard's two cards
+
+*Decided 22 December 2026, at the owner's request:* the Running card and Up
+next are always on the dashboard, and each folds to a bar. Until then each
+showed only when there was something in it. The owner chose or described
+each of these:
+
+- **Each card folds under a down arrow** at its corner, into a bar one line
+  high, and the arrow, pointing up, opens it again. Folded, the Running card
+  is a small player: "Running", and at the end a small round Stop and a
+  timer, how far into the wait for the next ring against the whole wait,
+  "12:03 / 45:00". Up next's bar shows its next ring. The choice is kept in
+  this browser.
+- **While nothing runs, the Running card shows the last run** on the same
+  blue card, with only the words changed: **"All quiet"**, its name and
+  pattern, "Stopped at 04:31 PM. Play it again, or pick something new.", and
+  **Play** where Stop was. Before anything has run it says **"Nothing
+  running"**, and "Press play on any alarm below, and it counts down here."
+  The owner picked "All quiet" from three wordings; the others were "Nothing
+  running" with "Go again?", and "What's next?". The heading was "Nothing
+  has run yet" until the owner chose "Nothing running" later the same day.
+  The line under it had also pointed to a sequence in Configuration, which
+  a newcomer would first have to make, so it went at the same time.
+- **Up next keeps its five rows.** When fewer than five alarms are due in the
+  next day, the rest are the alarms that rang most recently, in the last day,
+  by their schedule or by play, newest first and each once, under
+  **Earlier**. An alarm due again takes its row back.
+- **Every tile draws its day:** a mark for each ring, as sample C's "Stand
+  up" does, and one mark for an alarm that rings once a day. Step 4's alarm
+  cards are to reuse it.
+
+**The first version was changed the same day, once the owner had seen it.**
+It hid a card with a Hide button, left a note with Undo in its place, and had
+a switch for each card in Settings; folding replaced all three, since the bar
+is the way back. And its quiet card was white, labelled "Last run", so that
+blue meant running; the owner wanted it to look like the running card.
+
+These were chosen while building it, and the owner had not yet seen them:
+
+- **The bar's small button is a tile's play button:** Stop while the run
+  goes, and Play, for the last run again, when all is quiet.
+- **The bar names what runs,** beside "Running", so its Stop says what it
+  stops. A long name is cut short. On a phone, "finished" or "stopped" before
+  a quiet bar's time is left out for the name's sake, but still read out.
+- **The timer counts up,** as a player does: for a sequence, the step so far
+  against the step's length.
+- **One card folded, each takes the row; both folded, the bars share it.**
+- **Several runs at once share one arrow,** on the first, and folded, each
+  has its own bar.
+- **The arrow keeps the focus** while the card changes under it.
+- **Folded cards are kept per account,** under `nujly:folded-cards:` and the
+  account's id, so two people sharing a browser each keep their own.
+- **Earlier counts a scheduled ring only for an alarm that is on now,** and
+  only since the alarm was made. A ring from play counts whether the alarm is
+  on or off, as play works on both, and says "played".
+- **"Rang" means it came due.** The server cannot tell whether anyone heard
+  it. Nothing new is stored: `/me/recent` works the rings out as every
+  occurrence is.
+- **A run ends at its last ring or step,** not when the server closes it,
+  which is 30 seconds later at the soonest. A run stopped before then ends at
+  the stop. So a play that rings once goes straight to All quiet.
+- **Before anything has run, the ring reads 0:00** and nothing more. It
+  said "nothing yet" under it until the owner asked for that to go.
+- **More than 24 rings in a day draw a comb** rather than a mark each: an
+  alarm every 2 minutes from 9 to 5 rings 241 times. A single mark sits at
+  the left.
+
+No test case covers the two cards, folding them, Earlier or the marks; those
+are the owner's to write.
+
+### Each group a tile that folds
+
+*Decided 22 December 2026, at the owner's request:* on the dashboard, each
+group is a tile of its own inside Your alarms, and folds under a down arrow,
+as Up next does, to its header: its name, how many alarms it has and how
+many of them are on. Until then a group was a heading over its alarms, with
+a line between.
+
+These were chosen while building it, and the owner had not yet seen them:
+
+- **The tile is white with a hairline,** as Up next is, and the alarm tiles
+  inside stay lilac. Step 4's colours are not built.
+- **The arrow sits at the end of the header,** after the group's menu, and
+  keeps the focus while the group folds or opens.
+- **Everything starts open.** Folded groups are kept per account in this
+  browser, under `nujly:folded-groups:` and the account's id.
+- **A folded group still takes a dropped alarm,** and stays folded; the
+  message says where the alarm went.
+- **The alarms in no group stay at the top, outside any tile,** as R-20 has
+  them, and do not fold.
+- **On a phone, a long name wraps** over the counts, and the menu and the
+  arrow stay at the right.
+
+Step 4's plan has a group's alarms leave the dashboard for the group's own
+page, and dragging go with them. How these tiles become its tinted group
+cards, and whether that still holds, is the owner's to settle.
+
+No test case covers folding a group; that is the owner's to write.
+
+### No two alarms ring at once, and the wizard shows where they would
+
+*Decided 23 December 2026, by the owner:* R-08 stays as it is. Two alarms
+that are on, in one group, may not ring at the same moment, and the alarms
+in no group count as one group. nudgely is for getting on with a task
+without interruption, so an overlap makes no sense. What changes is that
+whoever makes the alarm sees where it would overlap, properly. Until then
+the wizard said only, at Create, that it "would fire at the same moment as"
+the other, in a message that went after five seconds and never said when.
+
+It came up beside the owner's own alarm "123", every minute from 17:32 to
+17:55, every day. A second alarm with no group, made with Now at 17:35 and
+repeating every 10 minutes until 17:55, was refused. Now's first ring is
+silent, so it would have rung at 17:45 and 17:55, which "123" rings too.
+
+These were chosen while building it, and the owner had not yet seen them:
+
+- **From step 2, where the time is set, a notice above Next and Create**
+  names each alarm it would ring with, the times of day on its own clock,
+  from when, and how often: "123 at 05:35 PM, 05:45 PM and 05:55 PM, from
+  today: 270 times in the next 90 days."
+- **Review marks every shared ring** in When it rings next: its time in red,
+  and "Overlaps with 123" beside it.
+- **Nothing is disabled.** Next and Create work as before, and Create is
+  still refused, with the same message, after which the notice is checked
+  again.
+- **It never suggests another group,** which would only move the overlap.
+  It suggests a different time, or a different repeat.
+- **It is checked once the schedule settles,** 300 ms after a change, and
+  only once Next would let it through, so a half-set window asks nothing.
+- **An alarm edited while it is off is told it can still be saved,** as
+  R-08 allows.
+- **The server answers with the check Create runs,** at `POST
+  /alarms/conflicts`, so the two cannot disagree. It refuses another
+  person's group, and a schedule the person's tier refuses.
+- **Screen readers hear one line** when the alarms it meets change, not the
+  whole notice each time a count moves.
+
+No test case covers the notice; that is the owner's to write.
+
+Three things are still open, and settling them is the owner's call:
+
+- **R-08 covers one group at a time,** so alarms in two groups may still
+  ring at once. The owner's reason reaches further than the rule does.
+- **Turning an alarm on skips the check,** by `docs/decisions/0004`, so the
+  group's Conflicts panel has something to show.
+- **Play is never checked.**
 
 ## Deployment
 

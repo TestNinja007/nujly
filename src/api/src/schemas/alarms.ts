@@ -232,6 +232,37 @@ export const ConflictListSchema = Type.Object({
   windowDays: Type.Integer(),
 });
 
+/**
+ * A schedule not yet saved, checked against R-08 before it is: the schedule
+ * as preview takes it, the group it would be in, and, for an edit, the alarm
+ * it would replace, which is never compared with itself.
+ */
+export const ConflictCheckBodySchema = Type.Object(
+  {
+    ...scheduleProperties,
+    /** Omitted or null for the alarms in no group. */
+    folderId: Type.Optional(Type.Union([UuidSchema, Type.Null()])),
+    alarmId: Type.Optional(UuidSchema),
+  },
+  { additionalProperties: false },
+);
+export type ConflictCheckBody = Static<typeof ConflictCheckBodySchema>;
+
+/** An alarm the schedule would ring at the same moment as, and where. */
+export const ScheduleConflictSchema = Type.Object({
+  alarmId: UuidSchema,
+  alarmName: Type.String(),
+  /** How many instants the two would share in the window. */
+  collisionCount: Type.Integer(),
+  /** The first of them, earliest first, on the schedule's own clock: at most 50. */
+  collisions: Type.Array(OccurrenceSchema),
+});
+
+export const ScheduleConflictListSchema = Type.Object({
+  items: Type.Array(ScheduleConflictSchema),
+  windowDays: Type.Integer(),
+});
+
 export const BulkEnableBodySchema = Type.Object(
   {
     ids: Type.Array(UuidSchema, { minItems: 1, maxItems: 100 }),
@@ -329,6 +360,61 @@ export const UpcomingListSchema = Type.Object({
   /** The server's idea of now, so a client can measure its own drift. */
   now: Type.String({ format: 'date-time' }),
   withinMinutes: Type.Integer(),
+});
+
+/**
+ * An alarm's latest ring in the last day, which Up next lists once fewer
+ * rings are ahead than it has rows. "Rang" means it came due.
+ */
+export const RecentRingSchema = Type.Object({
+  alarmId: UuidSchema,
+  alarmName: Type.String(),
+  folderId: Type.Union([UuidSchema, Type.Null()]),
+  folderName: Type.Union([Type.String(), Type.Null()]),
+  timezone: Type.String(),
+  utc: TimestampSchema,
+  local: Type.String(),
+  /** Rang because play was pressed, rather than by its own schedule. */
+  played: Type.Boolean(),
+});
+export type RecentRing = Static<typeof RecentRingSchema>;
+
+/**
+ * The run that ended last, of an alarm or a sequence, which the Running card
+ * shows while nothing runs, so it can be played again.
+ */
+export const LastRunSchema = Type.Object({
+  kind: Type.Union([Type.Literal('alarm'), Type.Literal('sequence')]),
+  runId: UuidSchema,
+  /** The alarm's or the sequence's own id, to play it again. */
+  id: UuidSchema,
+  name: Type.String(),
+  /** Null for a sequence, which is in no group, and for an alarm in none. */
+  folderId: Type.Union([UuidSchema, Type.Null()]),
+  folderName: Type.Union([Type.String(), Type.Null()]),
+  startedAt: TimestampSchema,
+  /** Its last ring or step, or the stop. */
+  endedAt: TimestampSchema,
+  endedReason: Type.Union([Type.Literal('completed'), Type.Literal('stopped')]),
+  /** An alarm's rings, and how many had come due when it ended. Null for a sequence. */
+  rings: Type.Union([
+    Type.Object({
+      count: Type.Integer(),
+      rung: Type.Integer(),
+      everySeconds: Type.Union([Type.Integer(), Type.Null()]),
+    }),
+    Type.Null(),
+  ]),
+});
+export type LastRun = Static<typeof LastRunSchema>;
+
+export const RecentListSchema = Type.Object({
+  /** Each alarm's latest ring in the last day, newest first, at most ten. */
+  rings: Type.Array(RecentRingSchema),
+  /** Null until something has been played or a sequence started. */
+  lastRun: Type.Union([LastRunSchema, Type.Null()]),
+  /** The server's idea of now, as in the upcoming list. */
+  now: Type.String({ format: 'date-time' }),
 });
 
 export const UpcomingQuerySchema = Type.Object(

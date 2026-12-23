@@ -404,6 +404,12 @@ can come to exist: create the second alarm disabled, then enable it. Without
 this gap the conflicts panel could never have anything to show, because every
 write path would have refused the state it is meant to display.
 
+The wizard shows a collision before Create refuses it. From the step where the
+time is set, it asks `POST /alarms/conflicts`, which runs the check Create runs
+and answers with every alarm the schedule would meet, how many times in the
+window, and the first fifty instants. The wizard names those alarms and times,
+and marks the shared rings in its preview.
+
 ### Registration and email verification
 
 Open only where `REGISTRATION_OPEN=1`; elsewhere the routes are not mounted, so
@@ -769,6 +775,7 @@ Every non-2xx response uses one envelope:
 | POST | `/alarms/{id}/stop` | Ends its run. 204 whether or not it was playing. |
 | POST | `/alarms/bulk-enable` | `{ ids, enabled }`, all-or-nothing. |
 | POST | `/alarms/preview` | Unsaved schedule in, occurrences out. Nothing persisted. |
+| POST | `/alarms/conflicts` | Unsaved schedule, its `folderId` and, for an edit, its `alarmId` in; the R-08 collisions it would have out: each alarm, how many, and the first 50. Nothing persisted. |
 | GET | `/alarms/{id}/occurrences` | `from`, `to`, `limit`. `to - from` may not exceed 366 days. |
 | GET/PUT/DELETE | `/me/alarm-draft` | The wizard draft (A-03). |
 | GET/PUT | `/me/ui-state` | Folder filter and sort order (A-04). |

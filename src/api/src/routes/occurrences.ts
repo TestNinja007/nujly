@@ -11,6 +11,7 @@ import { query, queryOne } from '../db/pool.js';
 import { notFound, validationError } from '../errors.js';
 import type { AlarmRow } from '../domain/mappers.js';
 import { heldByRun, playingAlarms, ringsDue, toAlarmRun } from '../domain/alarmRuns.js';
+import { lookBack } from '../domain/recent.js';
 import { conflictsInFolder, specFromRow, CONFLICT_WINDOW_DAYS } from '../domain/conflicts.js';
 import { validateSchedule } from '../domain/validation.js';
 import { nextOccurrence, occurrencesFor, placedOccurrencesFor } from '../recurrence/engine.js';
@@ -23,6 +24,7 @@ import {
   type UpcomingQuery,
   OccurrenceListSchema,
   OccurrencesQuerySchema,
+  RecentListSchema,
   PreviewBodySchema,
   type OccurrencesQuery,
   type PreviewBody,
@@ -300,6 +302,26 @@ export async function occurrenceRoutes(app: FastifyInstance): Promise<void> {
         now: now.toISOString(),
         withinMinutes,
       };
+    },
+  );
+
+  app.get(
+    '/me/recent',
+    {
+      schema: {
+        summary: 'What rang in the last day, and the run that ended last',
+        description:
+          'The dashboard’s look back. Each alarm’s latest ring in the last day, ' +
+          'newest first: its own rings while it is on, and the rings of a press ' +
+          'of play, on or off. And the run of an alarm or a sequence that ended ' +
+          'last, whenever that was, so it can be played again.',
+        tags: ['occurrences'],
+        response: { 200: RecentListSchema, ...errorResponses },
+      },
+    },
+    async (request) => {
+      const now = clock.now();
+      return { ...(await lookBack(request.user!.id, now)), now: now.toISOString() };
     },
   );
 

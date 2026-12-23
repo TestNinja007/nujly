@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { describeRule, describeWindow } from '../api/types';
 import {
+  agoPhrase,
   clock,
   countdown,
   dateline,
@@ -216,6 +217,14 @@ describe('the dashboard', () => {
     expect(untilPhrase(16 * 60_000)).toBe('in 16 min');
     expect(untilPhrase(65 * 60_000)).toBe('in 1 h 5 min');
     expect(untilPhrase(-5_000)).toBe('in 0 s');
+  });
+
+  it('rounds what is past down, to the hour once it is an hour or more', () => {
+    expect(agoPhrase(40_000)).toBe('just now');
+    expect(agoPhrase(-5_000)).toBe('just now');
+    expect(agoPhrase(15 * 60_000 + 50_000)).toBe('15 min ago');
+    expect(agoPhrase(59 * 60_000 + 59_000)).toBe('59 min ago');
+    expect(agoPhrase(2 * 3_600_000 + 13 * 60_000)).toBe('2 h ago');
   });
 
   it('counts down as a clock face does', () => {

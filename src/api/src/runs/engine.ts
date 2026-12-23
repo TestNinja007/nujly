@@ -69,6 +69,26 @@ export function canClose(plan: RingPlan, startedAt: Date, now: Date): boolean {
   return now.getTime() >= lastRingAt(plan, startedAt).getTime() + RUN_GRACE_MS;
 }
 
+/** When the ring in `index` (from 1) is due. */
+export function ringAt(plan: RingPlan, startedAt: Date, index: number): Date {
+  return new Date(startedAt.getTime() + offsetOf(plan, index) * 1000);
+}
+
+/**
+ * How many of a run's rings had come due by `until`: all of them once its
+ * last ring is past, and fewer for a run stopped before then.
+ */
+export function rungBy(plan: RingPlan, startedAt: Date, until: Date): number {
+  if (plan.count === 0) return 0;
+  const elapsed = (until.getTime() - startedAt.getTime()) / 1000;
+  if (elapsed < plan.firstOffsetSeconds) return 0;
+  if (!plan.everySeconds) return 1;
+  return Math.min(
+    plan.count,
+    Math.floor((elapsed - plan.firstOffsetSeconds) / plan.everySeconds) + 1,
+  );
+}
+
 /**
  * The rings of a run that fall in the window, in order.
  *

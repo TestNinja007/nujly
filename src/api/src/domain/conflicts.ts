@@ -1,6 +1,11 @@
 import { clock } from '../clock.js';
 import { query } from '../db/pool.js';
-import { collidingInstants, type ScheduleSpec } from '../recurrence/engine.js';
+import {
+  collidingInstants,
+  everyOccurrenceIn,
+  type Occurrence,
+  type ScheduleSpec,
+} from '../recurrence/engine.js';
 import type { AlarmRow } from './mappers.js';
 
 /**
@@ -70,6 +75,64 @@ async function enabledSiblings(
   return (await query<AlarmRow>(sql, params)).rows;
 }
 
+/** At most this many of the instants two alarms would share are listed; the count has the rest. */
+export const MAX_LISTED_COLLISIONS = 50;
+
+/** An alarm that a schedule not yet saved would ring at the same moment as. */
+export interface Conflict {
+  alarmId: string;
+  alarmName: string;
+  /** How many instants the two would share, across the whole window. */
+  collisionCount: number;
+  /** The first of them, earliest first, on the candidate's own clock. */
+  collisions: Occurrence[];
+}
+
+const ascending = (left: string, right: string) => (left < right ? -1 : left > right ? 1 : 0);
+
+/**
+ * Every enabled alarm in the same scope that a candidate schedule would share
+ * an instant with, and where, earliest first.
+ *
+ * The wizard shows these while the schedule is being set, so a refusal at
+ * Create is never the first the person hears of one; and Create refuses the
+ * first of them, so the two can never disagree.
+ */
+export async function conflictsFor(
+  userId: string,
+  folderId: string | null,
+  candidate: ScheduleSpec,
+  excludeAlarmId?: string,
+): Promise<Conflict[]> {
+  const window = conflictWindow();
+  const siblings = await enabledSiblings(userId, folderId, excludeAlarmId);
+  if (siblings.length === 0) return [];
+
+  // Expanded once, however many alarms it is compared with.
+  const rings = everyOccurrenceIn(candidate, window);
+  if (rings.length === 0) return [];
+
+  const conflicts: Conflict[] = [];
+  for (const sibling of siblings) {
+    const theirs = new Set(everyOccurrenceIn(specFromRow(sibling), window).map((ring) => ring.utc));
+    const shared = rings.filter((ring) => theirs.has(ring.utc));
+    if (shared.length === 0) continue;
+    conflicts.push({
+      alarmId: sibling.id,
+      alarmName: sibling.name,
+      collisionCount: shared.length,
+      collisions: shared.slice(0, MAX_LISTED_COLLISIONS),
+    });
+  }
+
+  // Ties break on the lower alarm id, so the order is stable across requests.
+  return conflicts.sort(
+    (left, right) =>
+      ascending(left.collisions[0]!.utc, right.collisions[0]!.utc) ||
+      ascending(left.alarmId, right.alarmId),
+  );
+}
+
 /**
  * The first collision a candidate schedule would have with an existing enabled
  * alarm in the same folder, or undefined when there is none.
@@ -83,28 +146,9 @@ export async function findCollision(
   candidate: ScheduleSpec,
   excludeAlarmId?: string,
 ): Promise<Collision | undefined> {
-  const window = conflictWindow();
-  const siblings = await enabledSiblings(userId, folderId, excludeAlarmId);
-
-  let earliest: Collision | undefined;
-
-  for (const sibling of siblings) {
-    const shared = collidingInstants(candidate, specFromRow(sibling), window);
-    const first = shared[0];
-    if (!first) continue;
-
-    // Report the earliest instant; ties break on the lower alarm id so the
-    // response is stable across requests.
-    if (
-      !earliest ||
-      first < earliest.utc ||
-      (first === earliest.utc && sibling.id < earliest.alarmId)
-    ) {
-      earliest = { alarmId: sibling.id, alarmName: sibling.name, utc: first };
-    }
-  }
-
-  return earliest;
+  const [first] = await conflictsFor(userId, folderId, candidate, excludeAlarmId);
+  if (!first) return undefined;
+  return { alarmId: first.alarmId, alarmName: first.alarmName, utc: first.collisions[0]!.utc };
 }
 
 export interface ConflictPair {
