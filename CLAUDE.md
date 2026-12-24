@@ -334,7 +334,9 @@ only by what snapping does not change; the page rests at its very top, so
 the notice shows; and a decision that undoes itself six times in a second
 turns snapping off until the window changes size. **Check the front page
 with the sandbox notice showing:** in Playwright, answer `/api/v1/health`
-with `demoMode: true`.
+with `demoMode: true`, and rewrite the `nujly-boot` block in the page to say
+the same. Since 23 December 2026 the block is what shows the notice from the
+first frame; `/health` alone shows it only once it answers.
 
 ### The first screen: made in seconds
 
@@ -460,6 +462,88 @@ review's suggestions:*
 - The review also proposed a desk-break example in the Intervals pillar and
   on the first screen, and rewrites of the three cards under the story. The
   owner took only the headline and the story.
+
+### An outside review of nudgely.ca
+
+*Decided 23 December 2026, the owner's picks from an outside review of the
+public site.* Each point was checked against the code and the live site
+first.
+
+**The bugs, all fixed:**
+
+- **The first frame knows what the server says.** The server writes
+  `demoMode` and `registrationOpen` into the page it serves, as a
+  `nujly-boot` block (`src/api/src/http/webPage.ts`), and the web app shows
+  them until `/health` answers, which then wins (`useServerFlags`). Until
+  then the front page said "Sign-ups are closed on this instance." and the
+  sandbox notice was missing until `/health` answered, and everything moved
+  when it did. Where nothing has said, as under Vite's own server, the pages
+  offer neither answer rather than guess.
+- **The page head** has a description, link-preview tags and a favicon,
+  where it had none. The preview picture is the headline and its line beside
+  the day ring, 1200 by 630 (`src/web/public/og-image.png`). It names
+  nudgely.ca, because a link preview needs a full address: the next rename
+  changes it in `src/web/index.html`. The favicon is the logo's bell, white
+  on the indigo, as SVG, ICO and a 180 px icon for phones.
+- **The password toggle's name follows its word,** "Show password" and
+  "Hide password", using the field's own label, and a line only screen
+  readers hear says what happened. It was a toggle named "Show password"
+  whatever it showed, which a voice user saying "click Hide" could not
+  reach (WCAG 2.5.3). It is no longer `aria-pressed`, since a toggle's name
+  must not change.
+- **The story's three cards are three across from 900 px wide, and one under
+  another below,** never two and then one on its own, which `auto-fit` gave
+  between about 600 and 900 px.
+- **Signed out, an address the app does not have says "Page not found",**
+  with the front page and Sign in. The app's own addresses still ask for
+  sign-in first (`lib/paths.ts`, which a test checks against `App.tsx`).
+  Signed in, an unknown address still opens the dashboard.
+- **The scroll reveal starts as soon as any of a part is on screen, and is
+  quicker:** the last part of a scene is in place 0.6 s after it is reached,
+  where it was 1.1 s after an eighth of it had passed the bottom of the
+  screen.
+
+**Three of its four suggestions:**
+
+- **Where a nudge is heard:** a line under the closing button, "nudgely
+  speaks from its page in your browser, so keep it open: in a tab on a
+  computer, or on screen on a phone." The web app has no push, so it speaks
+  only while its page runs, and a phone stops a page that is not on screen.
+- **Hear it:** a button at the end of step 3's title in the first screen's
+  demo, which speaks "Close the book. What do you remember?" in the
+  browser's own voice, as a nudge does. It is not offered where the browser
+  has no voice. A control may not sit inside a part hidden from screen
+  readers, so the rest of the drawing is hidden part by part, and the button
+  is no taller than the title, so the first screen is no taller.
+- **The sandbox's shared account on the sign-in page.** On the public
+  sandbox only, the sign-in page names `user-one@example.com`, the ordinary
+  seeded user, and a button fills in its address and password. Never the
+  administrator, who can see every account's address. It fills the form in
+  rather than signing in, so it is plain which account it is.
+
+**Not taken:** the demo's focus ring and text cursor stay, though the review
+said they make it look like a form. Three findings were not bugs: the 503 on
+a first visit is Render's free plan waking the service; the 401 from
+`/auth/me` is the app asking whether anyone is signed in; and the demo's
+figure had a caption all along, hidden on screen, which the review's tool
+did not read.
+
+These were chosen while building it, and the owner had not yet seen them:
+
+- the line on where a nudge is heard: its words, and its place under the
+  closing button rather than on the first screen, which has no room;
+- Hear it's place and words;
+- "Fill in the shared account", and filling in rather than signing in;
+- one card under another on a tablet, rather than three narrow ones;
+- the preview picture and the favicon.
+
+**Still open:** anyone signed in as the shared account can change its
+password in Settings, and a deploy does not reseed a database that has users
+(`SEED_ON_START=if-empty`), so the button would stop working until the
+database is replaced. The README's published details have the same problem
+today.
+
+No test case covers any of these; those are the owner's to write.
 
 ### The alarm wizard and the way home
 

@@ -152,7 +152,7 @@ restores everything.
 | `PORT` | `8080` | The API serves the built SPA on this port too, so everything is one origin. |
 | `TEST_SUPPORT` | `0` | `1` mounts the `/api/v1/test/*` hooks. With any other value they are absent from the router and from the OpenAPI document. |
 | `SEED_ANCHOR` | `2026-06-15T18:00:00Z` | Every seeded date derives from this instant, so reseeding twice produces identical data. |
-| `DEMO_MODE` | `0` | `1` shows the public-sandbox banner on every page. The deployed instance sets it; leave it off locally. |
+| `DEMO_MODE` | `0` | `1` shows the public-sandbox banner on every page, and on the sign-in page a button that fills in `user-one@example.com`, the shared account. The deployed instance sets it; leave it off locally. |
 | `REGISTRATION_OPEN` | `0` | `1` opens registration and shows the sign-up link. Off locally, so the seeded-users baseline stays unchanged. |
 | `ADMIN_EMAIL` | — | The owner's address. Once confirmed, that account is an administrator on the advanced tier. See [Administering accounts](#administering-accounts). |
 | `MAIL_TRANSPORT` | `capture` | `capture`, `log` or `smtp`. See [Email](#email). |
@@ -165,6 +165,10 @@ restores everything.
 | `SPEECH_SERVICE_URL` | — | Where the speech service is. Unset means no generated speech: the browser uses its own voice. |
 | `SPEECH_SERVICE_TOKEN` | — | Presented to the speech service on every call. Must match the service's own setting. |
 | `SPEECH_SERVICE_TIMEOUT_MS` | `25000` | How long to wait for audio. Longer than the service's own 20s provider timeout, so a slow provider is reported by the service that knows why. |
+
+The server writes `DEMO_MODE` and `REGISTRATION_OPEN` into the page it serves, in a
+`nujly-boot` block at the end of its head, so the first frame already shows the
+right banner and buttons; `/health` says the same once it answers.
 
 The speech service reads its own settings, separately:
 

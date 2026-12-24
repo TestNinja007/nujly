@@ -78,6 +78,17 @@ export function BellIcon({ size = 16, className }: IconProps) {
   );
 }
 
+/** What a nudge sounds like: a speaker, and the sound leaving it. */
+export function SpeakerIcon({ size = 16, className }: IconProps) {
+  return (
+    <svg {...frame(size, className)} {...line}>
+      <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" />
+      <path d="M15.5 9a4.2 4.2 0 0 1 0 6" />
+      <path d="M18.5 6.5a8 8 0 0 1 0 11" />
+    </svg>
+  );
+}
+
 /** A group: cards stacked, as the front page draws one. */
 export function GroupIcon({ size = 16, className }: IconProps) {
   return (
