@@ -18,6 +18,7 @@ import { ConflictsPanel } from '../components/ConflictsPanel';
 import { OccurrencePreview } from '../components/OccurrencePreview';
 import { useToast } from '../components/Toaster';
 import { useDebouncedValue } from '../hooks/useDebouncedValue';
+import { nextOrPrevious } from '../lib/nextOrPrevious';
 import { clock, instantPhrase, ringPhrase } from '../lib/when';
 
 const SORT_OPTIONS: { value: AlarmSort; label: string }[] = [
@@ -34,6 +35,15 @@ const MULTI_ALARM_THRESHOLD = 2;
 
 /** The URL segment that stands for "no folder at all". */
 const UNFILED = 'unfiled';
+
+/** A row's Delete button, where its dialog gives the focus back. */
+const rowDeleteButton = (alarmId: string) =>
+  document.querySelector<HTMLElement>(
+    `[data-testid="alarm-row"][data-alarm-id="${alarmId}"] [data-testid="alarm-delete-button"]`,
+  );
+
+/** The page's New alarm, where the focus goes once the last row is deleted. */
+const newAlarmLink = () => document.querySelector<HTMLElement>('[data-testid="alarm-create-link"]');
 
 export function AlarmsPage() {
   const { folderId = '' } = useParams();
@@ -453,6 +463,14 @@ export function AlarmsPage() {
         busy={deleteAlarm.isPending}
         onConfirm={() => {
           if (pendingDelete) deleteAlarm.mutate(pendingDelete);
+        }}
+        // Backing out goes back to the row's Delete button. A deleted alarm
+        // takes its row along, so the next row's has it, or the one before's.
+        focusOnClose={(deleted) => {
+          if (!pendingDelete) return undefined;
+          if (!deleted) return rowDeleteButton(pendingDelete.id);
+          const nearest = nextOrPrevious(rows, pendingDelete.id);
+          return nearest ? rowDeleteButton(nearest.id) : newAlarmLink();
         }}
         testId="alarm-delete-dialog"
       />
