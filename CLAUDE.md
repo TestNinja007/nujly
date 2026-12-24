@@ -831,6 +831,34 @@ Three things are still open, and settling them is the owner's call:
   a group of one shows only on the other alarm's group, and only if that
   group holds two or more.
 
+### Dialogs give the focus back
+
+*Decided 24 December 2026, by the owner:* closing a dialog gives the focus
+back to what opened it, and after a delete, to the same button on the next
+item. Until then every dialog but Delete account's left the focus on the
+page itself, so a keyboard or screen-reader user lost their place: a modal
+Radix dialog gives it back only to its Dialog.Trigger, and only Delete
+account has one.
+
+These were chosen while building it, and the owner had not yet seen them:
+
+- **With no next item, the one before takes the focus.** With neither, it
+  goes to the list's own button: the group's ⋯ button after a group's last
+  alarm, New group after the last group or the last alarm in no group, and
+  New alarm after the last alarm on a group's page.
+- **A dialog opened from a ⋯ menu goes back to that ⋯ button,** since the
+  menu has gone, and **one opened from a plain button, or by Ctrl K, to what
+  had the focus,** as the browser's own dialog element does.
+- **A saved rename goes back to the group's ⋯ button, and a new group to New
+  group,** not to the group it made.
+- **A choice that opens another page gives the focus back only if what had
+  it is still there.** The top bar's Search button is on every page, so a
+  search result opened from it leaves the focus there. The wizard's Cancel
+  goes with the wizard, so after Discard the focus is left on the page
+  itself, as after any link.
+
+No test case covers it; that is the owner's to write.
+
 ## Deployment
 
 **Render deploys do not happen on push.** Pushing to `main` does not make it
@@ -1242,6 +1270,14 @@ both halves apply.
 and a wrong password answer identically. Client-side validation here checks
 emptiness only — anything about whether credentials are *correct* stays on the
 server.
+
+**A dialog with no Dialog.Trigger leaves the focus on the page when it
+closes,** because a modal Radix dialog gives it back only to its trigger.
+Only Delete account opens through one, so every other dialog goes through
+`useFocusOnClose` (`src/web/src/hooks/useFocusOnClose.ts`), as ConfirmDialog,
+NameDialog and the search do. With no answer the focus goes back to what had
+it, which is right for a plain button. A dialog opened from a ⋯ menu must
+answer with that ⋯ button, since the menu item has gone by then.
 
 **A wall-clock time becomes an instant only through the recurrence engine** —
 `resolverFor` in `src/api/src/recurrence/engine.ts`, which applies R-06 and
