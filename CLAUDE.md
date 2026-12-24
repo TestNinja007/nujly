@@ -647,8 +647,9 @@ under the parts that are. From the top:
 - **Then C's Running card and Up next,** always there, each folding to a
   bar; see "The dashboard's two cards". Until 22 December 2026 each showed
   only when there was something in it.
-- **Then E's group cards,** each tinted its group's colour. Each group is
-  already a tile of its own that folds; see "Each group a tile that folds".
+- **Then E's group cards,** each tinted its group's colour; see "The
+  dashboard: a cover for each group". From 22 to 23 December 2026 each
+  group was a tile of its own that folded.
 - **Inside a group, each alarm is one of C's cards:** its name, what it does,
   a bar drawing its pattern, and one quick action, **play**.
 
@@ -851,6 +852,75 @@ page, and dragging go with them. How these tiles become its tinted group
 cards, and whether that still holds, is the owner's to settle.
 
 No test case covers folding a group; that is the owner's to write.
+
+**Replaced on 23 December 2026** by "The dashboard: a cover for each group",
+below. Folding goes with the tiles.
+
+### The dashboard: a cover for each group
+
+*Decided 23 December 2026, the owner's choice of two:* the dashboard shows
+each group as one of sample E's covers, tinted in the group's colour, with
+its name, how many alarms it has and how many are on, and on top the alarm
+in it that is playing or rings next. The cover opens the group's page. The
+folding tiles of the day before go, and dragging with them: an alarm moves
+by choosing where it goes from a list. The other choice was to keep the
+folding tiles and tint them.
+
+These were chosen while building it, and the owner had not yet seen them:
+
+- **The nine colours, in the order new groups take them:** the brand's
+  indigo, then sample E's amber, green, coral and slate, then sky, rose,
+  teal and olive. Once all nine are taken, a new group takes the one the
+  fewest groups have. The groups that already existed took them in turn,
+  in the order each person made them (migration 0016), and the seed's do
+  too.
+- **A cover is not drawn in the colour itself.** Its tint, and the ink of
+  its name, take the colour's hue at fixed lightnesses in OKLCH, so any
+  colour from the slider reads at over 6:1 and the counts at over 7:1.
+- **The colour is set from the group's ⋯ menu, Colour,** with the nine as
+  swatches, the hue slider, and the cover drawn as it will look. A new
+  group is not asked; it takes the next of the nine.
+- **The cover's alarm** is one that is playing, with "Running" and the ring
+  it waits for: "2 of 3 at 01:55 PM". Else the next to ring in the coming
+  day, as far as Up next reads ahead, with its time, and "next" if no
+  alarm anywhere rings sooner. Else the first alarm that is on, at its
+  time, and "No alarms yet" for an empty group. A second card shows behind
+  it when the group has two or more alarms. The rings come from Up next's
+  own request, so listing the groups works out none.
+- **The alarms in no group stay at the top, as tiles,** not in sample E's
+  dashed "Not in a group" cover: R-20 lists them "at the top level", and
+  the framework's spec for it checks that no group stands in for having
+  none. The covers sit under them, where the group tiles were.
+- **Move opens a list** of Not in a group and every group, each with its
+  colour, and the alarm's own place marked "where it is now" and not
+  offered. It replaces "Move to" each group and "Take out of its group" in
+  a tile's ⋯ menu, and each row on a group's page has it too.
+- **The group's page keeps its table,** and its heading takes the group's
+  colour. The owner's choice had the page show the alarms as C's cards,
+  which waits: the table carries A-05's switch and A-08's checkboxes,
+  which C's card of 17 December has no room for, and the framework's page
+  object reads it. Both are the owner's to change.
+- **A cover keeps the group row's ids,** on its header only, so the
+  framework's dashboard page finds a group, its link and its menu as
+  before, and an alarm's name on a cover never makes two groups match.
+- **"Running" on a cover is the Running card's indigo,** not sample E's
+  green, so running is one colour throughout the app.
+- **After a move the focus goes to where the alarm went:** the cover of
+  its new group on the dashboard, or the page's heading on a group's
+  page, since the button that opened the list leaves with the alarm.
+  Closed without a move, Move and Colour give the focus back to the
+  button that opened them. Delete, from the same menus, still leaves it
+  on the page itself, as it did before.
+- **Colour opens on the swatch already chosen,** and the slider says its
+  hue in a word, so a colour from it reads "Your own red".
+
+Still open, and the owner's to settle:
+
+- **C's cards on the group's page,** and with them whether A-05's switch
+  and A-08's checkboxes stay.
+
+No test case covers the covers, their colours or Move; those are the
+owner's to write.
 
 ### No two alarms ring at once, and the wizard shows where they would
 

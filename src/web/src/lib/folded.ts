@@ -5,11 +5,12 @@ export type DashboardCard = 'running' | 'upNext';
 
 export const DASHBOARD_CARDS: readonly DashboardCard[] = ['running', 'upNext'];
 
-/** What folds: the two cards, and the groups, each folding to its heading. */
-type Folds = 'cards' | 'groups';
-
-/** One list per account, so two people sharing a browser each keep their own. */
-const keyFor = (folds: Folds, userId: string) => `nujly:folded-${folds}:${userId}`;
+/**
+ * One list per account, so two people sharing a browser each keep their own.
+ * Groups folded too, under `nujly:folded-groups:`, until they became covers
+ * on 23 December 2026; what a browser kept under that name is read no more.
+ */
+const keyFor = (userId: string) => `nujly:folded-cards:${userId}`;
 
 /** What is stored, each once, or nothing folded: anything but a list of names is ignored. */
 export function parseFolded(raw: string | null): string[] {
@@ -79,20 +80,10 @@ function useStored(key: string): string | null {
 
 /** Folds a card to its bar, or opens it again, in this browser. */
 export function setCardFolded(userId: string, card: DashboardCard, folded: boolean): void {
-  setFolded(keyFor('cards', userId), card, folded);
-}
-
-/** Folds a group to its heading, or opens it again, in this browser. */
-export function setGroupFolded(userId: string, groupId: string, folded: boolean): void {
-  setFolded(keyFor('groups', userId), groupId, folded);
+  setFolded(keyFor(userId), card, folded);
 }
 
 /** The cards this account has folded in this browser. */
 export function useFoldedCards(userId: string): DashboardCard[] {
-  return foldedCards(useStored(keyFor('cards', userId)));
-}
-
-/** The groups this account has folded in this browser, by id. */
-export function useFoldedGroups(userId: string): ReadonlySet<string> {
-  return new Set(parseFolded(useStored(keyFor('groups', userId))));
+  return foldedCards(useStored(keyFor(userId)));
 }

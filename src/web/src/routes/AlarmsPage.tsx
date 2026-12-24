@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router-dom';
 import { ApiError, api } from '../api/client';
+import { folderList } from '../api/queries';
 import {
   describeRule,
   describeWindow,
@@ -15,9 +16,12 @@ import {
 } from '../api/types';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { ConflictsPanel } from '../components/ConflictsPanel';
+import { MoveDialog } from '../components/MoveDialog';
 import { OccurrencePreview } from '../components/OccurrencePreview';
 import { useToast } from '../components/Toaster';
 import { useDebouncedValue } from '../hooks/useDebouncedValue';
+import { useMoveAlarm } from '../hooks/useMoveAlarm';
+import { coverShades } from '../lib/groupColors';
 import { clock, instantPhrase, ringPhrase } from '../lib/when';
 
 const SORT_OPTIONS: { value: AlarmSort; label: string }[] = [
@@ -48,6 +52,8 @@ export function AlarmsPage() {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [previewFor, setPreviewFor] = useState<Alarm | undefined>();
   const [pendingDelete, setPendingDelete] = useState<Alarm | undefined>();
+  /** The alarm whose list of places to move to is open. */
+  const [moveFor, setMoveFor] = useState<Alarm | undefined>();
   const [uiStateLoaded, setUiStateLoaded] = useState(false);
 
   const debouncedSearch = useDebouncedValue(search);
@@ -182,6 +188,10 @@ export function AlarmsPage() {
     },
   });
 
+  // Every group, for Move to list where an alarm can go.
+  const groups = useQuery(folderList);
+  const move = useMoveAlarm(groups.data?.items ?? []);
+
   const rows = alarms.data?.items ?? [];
   const alarmCount = folder.data?.alarmCount ?? 0;
   const showMultiAlarmTools = alarmCount >= MULTI_ALARM_THRESHOLD;
@@ -213,8 +223,14 @@ export function AlarmsPage() {
         </span>
       </nav>
 
-      <header className="page-header">
-        <h1 className="page-title">
+      {/* A group's page takes its colour, as its cover on the dashboard does. */}
+      <header
+        className={folder.data && !unfiled ? 'page-header group-page-header' : 'page-header'}
+        style={groupShades(folder.data && !unfiled ? folder.data.color : undefined)}
+        data-testid="alarms-page-header"
+      >
+        {/* Focusable from code, for where the focus goes once a row has moved away. */}
+        <h1 className="page-title" id="alarms-page-title" tabIndex={-1}>
           {unfiled ? 'Not in a group' : (folder.data?.name ?? 'Alarms')}
         </h1>
         <Link
@@ -412,6 +428,15 @@ export function AlarmsPage() {
                     </Link>
                     <button
                       type="button"
+                      className="button"
+                      onClick={() => setMoveFor(alarm)}
+                      aria-label={`Move ${alarm.name}`}
+                      data-testid="alarm-move-button"
+                    >
+                      Move
+                    </button>
+                    <button
+                      type="button"
                       className="button button-danger"
                       onClick={() => setPendingDelete(alarm)}
                       aria-label={`Delete ${alarm.name}`}
@@ -456,6 +481,39 @@ export function AlarmsPage() {
         }}
         testId="alarm-delete-dialog"
       />
+
+      <MoveDialog
+        alarm={moveFor}
+        groups={groups.data?.items ?? []}
+        onOpenChange={(open) => {
+          if (!open) setMoveFor(undefined);
+        }}
+        onMove={(to) => {
+          if (moveFor) {
+            const moved = moveFor.id;
+            move.mutate({ alarm: moveFor, folderId: to });
+            // It leaves this page, so it leaves what is selected on it too.
+            setSelected((current) => new Set([...current].filter((id) => id !== moved)));
+          }
+          setMoveFor(undefined);
+        }}
+        // Back to the row's Move, or, as the row leaves with a moved alarm, to
+        // the page's heading.
+        focusOnClose={(alarm, movedTo) =>
+          movedTo === undefined
+            ? document.querySelector<HTMLElement>(
+                `[data-alarm-id="${alarm.id}"] [data-testid="alarm-move-button"]`,
+              )
+            : document.getElementById('alarms-page-title')
+        }
+      />
     </main>
   );
+}
+
+/** The CSS a group's colour sets on its page's header, or none. */
+function groupShades(color: string | undefined): CSSProperties | undefined {
+  if (!color) return undefined;
+  const { tint, ink } = coverShades(color);
+  return { '--cover-tint': tint, '--cover-ink': ink } as CSSProperties;
 }
