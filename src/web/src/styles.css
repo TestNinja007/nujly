@@ -879,36 +879,12 @@ a:focus-visible {
   font-size: 0.9rem;
 }
 
-/* The dashboard board: a section per group, its alarms as tiles ----------- */
+/* The dashboard: the alarms in no group as tiles, then a cover a group --- */
 
-.board,
-.board-groups {
+.board {
   display: flex;
   flex-direction: column;
-  gap: 20px;
-}
-
-.board-groups {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.board-hint {
-  margin: 0;
-}
-
-.board-section {
-  border-radius: var(--radius-tile);
-  /* An outline, not a border, so showing a drop target moves nothing. */
-  outline: 2px dashed transparent;
-  outline-offset: 6px;
-  transition: outline-color 120ms, background-color 120ms;
-}
-
-.board-section[data-drop-target='true'] {
-  outline-color: var(--accent);
-  background-color: color-mix(in srgb, var(--accent) 6%, transparent);
+  gap: 24px;
 }
 
 .board-section-header {
@@ -919,84 +895,175 @@ a:focus-visible {
   justify-content: space-between;
 }
 
-.board-section .folder-row {
-  padding: 0 0 8px;
-}
-
 .board-section-title {
   margin: 0;
   font-family: var(--font-display);
   font-size: 1rem;
 }
 
-.board-empty {
-  padding-top: 8px;
-  font-size: 0.9rem;
-}
-
 /*
- * Each group a tile of its own, white on the card as Up next is on the
- * ground, folding to its header under an arrow at the end.
+ * A group as sample E draws it: a cover in the group's tint, its name in its
+ * ink, and on top of a little stack the alarm in it that plays or rings
+ * next. Both shades come from the group's colour (lib/groupColors.ts).
  */
-.board-groups > .board-section {
-  padding: 10px 12px 16px 18px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-card);
-  outline-offset: 3px;
+.cover-grid {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 16px;
 }
 
-.board-groups > .board-section[data-folded] {
-  padding-bottom: 10px;
+.group-cover {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 18px 18px 24px 22px;
+  background: var(--cover-tint, var(--accent-soft));
+  border-radius: 28px;
+  transition: transform 140ms ease, box-shadow 140ms ease;
 }
 
-/* The name and counts give way to each other; the menu and the arrow stay on the row. */
-.board-groups .folder-row {
-  flex-wrap: nowrap;
-  gap: 2px;
+.group-cover:hover,
+.group-cover:focus-within {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 26px rgb(27 26 46 / 10%);
+}
+
+/* The name over its counts, and the menu at the end of the row. */
+.group-cover-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 2px 8px;
   padding: 0;
   border-bottom: 0;
 }
 
-.board-group-name {
-  display: flex;
-  flex: 1;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 2px 12px;
-  min-width: 0;
-  margin-right: 4px;
+.group-cover-link {
+  grid-column: 1;
+  grid-row: 1;
+  padding-top: 4px;
+  font-size: 1.45rem;
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--cover-ink, var(--accent-ink));
   overflow-wrap: anywhere;
 }
 
-.board-groups .tile-grid,
-.board-groups .board-empty {
-  margin-right: 6px;
+/* The whole cover opens the group, as sample E's does. */
+.group-cover-link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 28px;
 }
 
-.group-fold {
+.group-cover-link:focus-visible {
+  outline: none;
+}
+
+.group-cover-link:focus-visible::after {
+  outline: 3px solid var(--cover-ink, var(--accent));
+  outline-offset: 3px;
+}
+
+.group-cover-header .folder-counts {
+  grid-column: 1;
+  grid-row: 2;
+}
+
+/* Above the link stretched over the cover, so it opens its own menu. */
+.group-cover-header .row-menu-trigger {
+  position: relative;
+  z-index: 1;
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+
+/* A second card behind the top one, when the group holds more than one alarm. */
+.group-cover-stack {
+  position: relative;
+  display: block;
+  margin-top: auto;
+}
+
+.group-cover-stack[data-stacked]::before {
+  content: '';
+  position: absolute;
+  inset: 6px -4px -8px 8px;
+  background: rgb(255 255 255 / 55%);
+  border-radius: var(--radius-tile);
+  transform: rotate(2.5deg);
+}
+
+.group-cover-alarm {
+  position: relative;
   display: grid;
-  flex: none;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  padding: 0;
-  color: var(--muted);
-  background: transparent;
-  border: none;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 2px 12px;
+  min-height: 66px;
+  padding: 12px 16px;
+  background: var(--surface);
+  border-radius: var(--radius-tile);
+  box-shadow: 0 6px 18px rgb(27 26 46 / 8%);
+}
+
+.group-cover-alarm-name {
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.group-cover-time {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Running, in the Running card's indigo. */
+.group-cover-chip {
+  padding: 1px 10px;
+  font-size: 0.8rem;
+  font-weight: 650;
+  color: var(--accent-text);
+  background: var(--accent);
   border-radius: var(--radius-pill);
-  cursor: pointer;
+  white-space: nowrap;
 }
 
-.group-fold:hover {
-  color: var(--accent-ink);
-  background: var(--accent-soft);
+.group-cover-alarm-detail,
+.group-cover-alarm-when {
+  color: var(--muted);
+  font-size: 0.85rem;
 }
 
-.group-fold:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+.group-cover-alarm-detail {
+  overflow-wrap: anywhere;
+}
+
+.group-cover-alarm-when {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.group-cover-alarm-empty {
+  display: flex;
+  align-items: center;
+  color: var(--muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .group-cover {
+    transition: none;
+  }
+
+  .group-cover:hover,
+  .group-cover:focus-within {
+    transform: none;
+  }
 }
 
 .tile-grid {
@@ -1023,7 +1090,6 @@ a:focus-visible {
   background: var(--bg);
   border: 1px solid transparent;
   border-radius: var(--radius-tile);
-  cursor: grab;
   transition: border-color 120ms, box-shadow 120ms, opacity 120ms, background-color 120ms;
 }
 
@@ -1032,14 +1098,6 @@ a:focus-visible {
   background: var(--surface);
   border-color: var(--accent);
   box-shadow: 0 4px 14px rgb(27 26 46 / 8%);
-}
-
-.alarm-tile:active {
-  cursor: grabbing;
-}
-
-.alarm-tile-dragging {
-  opacity: 0.45;
 }
 
 .alarm-tile-moving {
@@ -1323,6 +1381,203 @@ a:focus-visible {
   flex-wrap: wrap;
   gap: 10px;
   align-items: center;
+}
+
+/* Move: every place an alarm can go, each with its group's colour. */
+.move-options {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: min(50vh, 360px);
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+}
+
+.move-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  font: inherit;
+  text-align: left;
+  color: var(--text);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.move-option:hover:not(:disabled) {
+  background: var(--accent-soft);
+}
+
+.move-option:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.move-option:disabled {
+  color: var(--muted);
+  cursor: default;
+}
+
+.move-option-dot {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  background: var(--dot);
+  border-radius: 50%;
+}
+
+/* No group: an empty ring, as an alarm turned off is an empty outline. */
+.move-option-dot[data-none] {
+  background: transparent;
+  border: 2px dashed var(--control-border);
+}
+
+.move-option-name {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+
+.move-option-here {
+  font-size: 0.85rem;
+}
+
+/* Colour: the cover as it will look, the nine, and a slider for any other hue. */
+.color-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 16px 20px;
+  background: var(--cover-tint);
+  border-radius: var(--radius-card);
+}
+
+.color-preview-name {
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: var(--cover-ink);
+  overflow-wrap: anywhere;
+}
+
+.color-preview-label {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.color-swatches {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.color-swatches legend {
+  margin-bottom: 10px;
+  padding: 0;
+  font-weight: 600;
+}
+
+/* Nine across, each up to 36px, narrowing together rather than leaving one on a line of its own. */
+.color-swatch-row {
+  display: grid;
+  grid-template-columns: repeat(9, minmax(0, 36px));
+  gap: 8px;
+}
+
+/* Named with its element, to outrank the rule that sizes every radio. */
+input.color-swatch {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  margin: 0;
+  padding: 0;
+  background: var(--swatch);
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+  appearance: none;
+}
+
+/* Chosen: a ring around it, so it is told by its shape as well as its colour. */
+.color-swatch:checked {
+  box-shadow:
+    0 0 0 3px var(--surface),
+    0 0 0 5px var(--text);
+}
+
+.color-swatch:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 6px;
+}
+
+/* Outranks .field input, whose box and padding are for text fields. */
+.field input.color-hue {
+  width: 100%;
+  height: 28px;
+  margin: 4px 0 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  cursor: pointer;
+  appearance: none;
+}
+
+.color-hue::-webkit-slider-runnable-track {
+  height: 14px;
+  background: var(--track);
+  border-radius: var(--radius-pill);
+}
+
+.color-hue::-moz-range-track {
+  height: 14px;
+  background: var(--track);
+  border-radius: var(--radius-pill);
+}
+
+.color-hue::-webkit-slider-thumb {
+  width: 24px;
+  height: 24px;
+  margin-top: -5px;
+  background: var(--surface);
+  border: 2px solid var(--text);
+  border-radius: 50%;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 25%);
+  appearance: none;
+}
+
+.color-hue::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  background: var(--surface);
+  border: 2px solid var(--text);
+  border-radius: 50%;
+}
+
+.field input.color-hue:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 4px;
+  border-radius: var(--radius-pill);
+}
+
+/* A group's page takes its colour: its heading in the group's ink, on its tint. */
+.group-page-header {
+  margin-bottom: 16px;
+  padding: 18px 22px;
+  background: var(--cover-tint);
+  border-radius: var(--radius-card);
+}
+
+.group-page-header .page-title {
+  margin: 0;
+  color: var(--cover-ink);
 }
 
 .dialog-actions {
@@ -3903,13 +4158,11 @@ a:focus-visible {
   outline-offset: 2px;
 }
 
-.card-fold svg,
-.group-fold svg {
+.card-fold svg {
   transition: transform 160ms ease;
 }
 
-.card-fold[aria-expanded='false'] svg,
-.group-fold[aria-expanded='false'] svg {
+.card-fold[aria-expanded='false'] svg {
   transform: rotate(180deg);
 }
 
@@ -3943,8 +4196,7 @@ a:focus-visible {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .card-fold svg,
-  .group-fold svg {
+  .card-fold svg {
     transition: none;
   }
 }

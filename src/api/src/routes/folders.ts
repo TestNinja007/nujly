@@ -6,21 +6,24 @@ import { clock } from '../clock.js';
 import { isUniqueViolation, query, queryOne } from '../db/pool.js';
 import { conflict, notFound } from '../errors.js';
 import { toFolder, type FolderRow } from '../domain/mappers.js';
+import { nextGroupColor } from '../domain/groupColors.js';
 import { assertCanAddFolder, tierOf } from '../domain/tiers.js';
 import {
   CreateFolderBodySchema,
   DeleteFolderQuerySchema,
   FolderListSchema,
   FolderSchema,
-  RenameFolderBodySchema,
+  UpdateFolderBodySchema,
   type CreateFolderBody,
   type DeleteFolderQuery,
+  type UpdateFolderBody,
 } from '../schemas/folders.js';
 import { IdParamsSchema, errorResponses, type IdParams } from '../schemas/common.js';
 
 const FOLDER_COLUMNS = `
   f.id,
   f.name,
+  f.color,
   f.created_at,
   f.updated_at,
   count(a.id)                                        AS alarm_count,
@@ -36,6 +39,14 @@ async function loadFolder(userId: string, folderId: string): Promise<FolderRow |
       GROUP BY f.id`,
     [folderId, userId],
   );
+}
+
+/** The colour a person's next group takes: the next of the nine that none of theirs has. */
+async function colorForNewGroup(userId: string): Promise<string> {
+  const used = await query<{ color: string }>('SELECT color FROM folders WHERE user_id = $1', [
+    userId,
+  ]);
+  return nextGroupColor(used.rows.map((row) => row.color));
 }
 
 export async function folderRoutes(app: FastifyInstance): Promise<void> {
@@ -79,15 +90,16 @@ export async function folderRoutes(app: FastifyInstance): Promise<void> {
 
       // Checked before anything is written, so a refusal leaves nothing behind.
       await assertCanAddFolder(request.user!.id, await tierOf(request.user!.id));
+      const color = request.body.color?.toLowerCase() ?? (await colorForNewGroup(request.user!.id));
 
       const now = clock.now();
       const id = randomUUID();
 
       try {
         await query(
-          `INSERT INTO folders (id, user_id, name, created_at, updated_at)
-           VALUES ($1, $2, $3, $4, $4)`,
-          [id, request.user!.id, name, now],
+          `INSERT INTO folders (id, user_id, name, color, created_at, updated_at)
+           VALUES ($1, $2, $3, $4, $5, $5)`,
+          [id, request.user!.id, name, color, now],
         );
       } catch (error) {
         if (isUniqueViolation(error, 'folders_user_name_key')) {
@@ -123,26 +135,29 @@ export async function folderRoutes(app: FastifyInstance): Promise<void> {
     },
   );
 
-  app.patch<{ Params: IdParams; Body: CreateFolderBody }>(
+  app.patch<{ Params: IdParams; Body: UpdateFolderBody }>(
     '/folders/:id',
     {
       schema: {
-        summary: 'Rename a folder',
+        summary: 'Rename a folder, or change its colour',
         tags: ['folders'],
         params: IdParamsSchema,
-        body: RenameFolderBodySchema,
+        body: UpdateFolderBodySchema,
         response: { 200: FolderSchema, ...errorResponses },
       },
     },
     async (request) => {
-      const name = request.body.name.trim();
+      // Either may be left out, and keeps what it was.
+      const name = request.body.name?.trim() ?? null;
+      const color = request.body.color?.toLowerCase() ?? null;
       let updated;
       try {
         updated = await queryOne<{ id: string }>(
-          `UPDATE folders SET name = $1, updated_at = $2
-            WHERE id = $3 AND user_id = $4
+          `UPDATE folders
+              SET name = coalesce($1, name), color = coalesce($2, color), updated_at = $3
+            WHERE id = $4 AND user_id = $5
             RETURNING id`,
-          [name, clock.now(), request.params.id, request.user!.id],
+          [name, color, clock.now(), request.params.id, request.user!.id],
         );
       } catch (error) {
         if (isUniqueViolation(error, 'folders_user_name_key')) {

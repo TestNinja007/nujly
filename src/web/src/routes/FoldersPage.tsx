@@ -1,35 +1,29 @@
-import { useState, type DragEvent } from 'react';
+import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { ApiError, api } from '../api/client';
-import { upNextList } from '../api/queries';
-import { alarmMoveBody, type Alarm, type AlarmList, type Folder } from '../api/types';
-import {
-  ALARM_DRAG_TYPE,
-  AlarmTile,
-  GROUPED_TILE_IDS,
-  LOOSE_TILE_IDS,
-  type TileTestIds,
-} from '../components/AlarmTile';
+import { folderList, upNextList } from '../api/queries';
+import type { Alarm, AlarmList, Folder } from '../api/types';
+import { AlarmTile, LOOSE_TILE_IDS } from '../components/AlarmTile';
 import { ConfirmDialog } from '../components/ConfirmDialog';
-import { NameDialog } from '../components/NameDialog';
-import { RowMenu, type RowMenuItem } from '../components/RowMenu';
-import { useToast } from '../components/Toaster';
 import { DashboardStart } from '../components/DashboardStart';
-import { ChevronDownIcon } from '../components/icons';
+import { GroupColorDialog } from '../components/GroupColorDialog';
+import { GroupCover } from '../components/GroupCover';
+import { MoveDialog } from '../components/MoveDialog';
+import { NameDialog } from '../components/NameDialog';
 import { NowAndNext } from '../components/NowAndNext';
+import type { RowMenuItem } from '../components/RowMenu';
+import { useToast } from '../components/Toaster';
 import { useAlarmRuns } from '../hooks/useAlarmRuns';
+import { BOARD_KEY, useMoveAlarm } from '../hooks/useMoveAlarm';
 import { useNow } from '../hooks/useNow';
 import { isPlaying } from '../lib/alarmRun';
-import { setGroupFolded, useFoldedGroups } from '../lib/folded';
-
-/** Every alarm on the board, across all the groups and none. */
-const BOARD_KEY = ['alarms', 'board'] as const;
+import { coverTop, soonestRing } from '../lib/covers';
 
 /**
  * Every alarm, a page at a time. The list endpoint stops at 100 a page, and
- * the board is where alarms are moved between groups, so it has to show all
- * of them, not the first page.
+ * the covers show which of a group's alarms is playing or rings next, so the
+ * dashboard needs all of them, not the first page.
  */
 async function fetchEveryAlarm(): Promise<Alarm[]> {
   const items: Alarm[] = [];
@@ -41,9 +35,6 @@ async function fetchEveryAlarm(): Promise<Alarm[]> {
   return items;
 }
 
-/** A section's key for the drop highlight: a group's id, or none. */
-const sectionKey = (folderId: string | null) => folderId ?? 'none';
-
 export function FoldersPage({ userId }: { userId: string }) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
@@ -52,41 +43,38 @@ export function FoldersPage({ userId }: { userId: string }) {
   const [creating, setCreating] = useState(false);
   const [renaming, setRenaming] = useState<Folder | undefined>();
   const [renamed, setRenamed] = useState('');
+  const [colouring, setColouring] = useState<Folder | undefined>();
   const [pendingDelete, setPendingDelete] = useState<Folder | undefined>();
   const [pendingAlarmDelete, setPendingAlarmDelete] = useState<Alarm | undefined>();
-  /** The alarm being dragged, and the section it is over. */
-  const [dragged, setDragged] = useState<Alarm | undefined>();
-  const [dropTarget, setDropTarget] = useState<string | undefined>();
+  /** The alarm whose list of places to move to is open. */
+  const [moveFor, setMoveFor] = useState<Alarm | undefined>();
 
-  const folders = useQuery({
-    queryKey: ['folders'],
-    queryFn: () => api.get<{ items: Folder[] }>('/folders'),
-  });
+  const folders = useQuery(folderList);
 
   /*
-   * Every alarm, grouped or not, so each can sit on the board as a tile.
-   *
-   * The ones in no group head the board rather than hiding in a box called
-   * Unfiled (R-20): an alarm made in the moment belongs at the top level until
-   * its owner decides otherwise.
+   * Every alarm, grouped or not. The ones in no group head the dashboard as
+   * tiles rather than hiding in a box called Unfiled (R-20): an alarm made in
+   * the moment belongs at the top level until its owner decides otherwise.
+   * The rest show on their group's cover.
    */
   const board = useQuery({ queryKey: BOARD_KEY, queryFn: fetchEveryAlarm });
-  // What is playing, from the poll the Running card reads, so a tile's play
-  // turns to stop and back with the card.
+  // What is playing and what rings next, from the poll the Running card and
+  // Up next read, so a tile's play turns to stop with the card, and a cover
+  // shows the same ring Up next does.
   const upcoming = useQuery({ ...upNextList, refetchInterval: 60_000 });
   const runs = useAlarmRuns();
-  const runOf = new Map((upcoming.data?.alarmRuns ?? []).map((run) => [run.alarmId, run]));
+  const alarmRuns = upcoming.data?.alarmRuns ?? [];
+  const runOf = new Map(alarmRuns.map((run) => [run.alarmId, run]));
   // Read often while something plays, so play comes back once its last ring has rung.
   const now = useNow(runOf.size > 0 ? 5_000 : 60_000);
 
   const groups = folders.data?.items ?? [];
-  const foldedGroups = useFoldedGroups(userId);
-  const groupNameById = new Map(groups.map((item) => [item.id, item.name]));
   const alarms = board.data ?? [];
-  const inSection = (folderId: string | null) =>
-    alarms.filter((alarm) => alarm.folderId === folderId);
+  const looseAlarms = alarms.filter((alarm) => alarm.folderId === null);
+  const rings = upcoming.data?.items ?? [];
+  const soonest = soonestRing(rings, now);
 
-  /** After any change to an alarm: the board, the counts, and what fires next. */
+  /** After any change to an alarm: the dashboard, the counts, and what fires next. */
   async function refreshAfterAlarmChange() {
     await queryClient.invalidateQueries({ queryKey: ['alarms'] });
     void queryClient.invalidateQueries({ queryKey: ['folders'] });
@@ -116,6 +104,17 @@ export function FoldersPage({ userId }: { userId: string }) {
     },
   });
 
+  const recolourFolder = useMutation({
+    mutationFn: (next: { id: string; color: string }) =>
+      api.patch<Folder>(`/folders/${next.id}`, { color: next.color }),
+    onSuccess: async (folder) => {
+      setColouring(undefined);
+      await queryClient.invalidateQueries({ queryKey: ['folders'] });
+      void queryClient.invalidateQueries({ queryKey: ['folder', folder.id] });
+      toast.push('success', `"${folder.name}" has its new colour.`);
+    },
+  });
+
   const deleteFolder = useMutation({
     // R-10: the confirmation flag is part of the request, not a UI-only concept.
     mutationFn: (folder: Folder) => api.delete<void>(`/folders/${folder.id}?confirm=true`),
@@ -132,38 +131,7 @@ export function FoldersPage({ userId }: { userId: string }) {
     },
   });
 
-  /**
-   * Moves an alarm into a group, or out of one (R-33).
-   *
-   * The tile moves the moment it is dropped and goes back if the server
-   * refuses - a name already taken in that group (R-09) or among the alarms
-   * in no group (R-21) - with the server's own words, which name the clash.
-   */
-  const move = useMutation({
-    mutationFn: ({ alarm, folderId }: { alarm: Alarm; folderId: string | null }) =>
-      api.put<Alarm>(`/alarms/${alarm.id}`, alarmMoveBody(alarm, folderId)),
-    onMutate: async ({ alarm, folderId }) => {
-      await queryClient.cancelQueries({ queryKey: BOARD_KEY });
-      const previous = queryClient.getQueryData<Alarm[]>(BOARD_KEY);
-      queryClient.setQueryData<Alarm[]>(BOARD_KEY, (items) =>
-        items?.map((item) => (item.id === alarm.id ? { ...item, folderId } : item)),
-      );
-      return { previous };
-    },
-    onError: (error, _variables, context) => {
-      if (context?.previous) queryClient.setQueryData(BOARD_KEY, context.previous);
-      toast.push('error', error instanceof ApiError ? error.message : 'Could not move the alarm.');
-    },
-    onSuccess: (_saved, { alarm, folderId }) => {
-      toast.push(
-        'success',
-        folderId
-          ? `"${alarm.name}" moved to ${groupNameById.get(folderId) ?? 'its new group'}.`
-          : `"${alarm.name}" is no longer in a group.`,
-      );
-    },
-    onSettled: () => refreshAfterAlarmChange(),
-  });
+  const move = useMoveAlarm(groups);
 
   const toggle = useMutation({
     mutationFn: (alarm: Alarm) =>
@@ -195,6 +163,13 @@ export function FoldersPage({ userId }: { userId: string }) {
   const renameError = renameFolder.error instanceof ApiError ? renameFolder.error : undefined;
   const renameNameError = renameError?.fieldError('name') ?? renameError?.message;
 
+  const colourError =
+    recolourFolder.error instanceof ApiError
+      ? recolourFolder.error.message
+      : recolourFolder.error
+        ? 'Could not save the colour.'
+        : undefined;
+
   /** Opens on the name it already has, so a small correction stays small. */
   function openRename(folder: Folder) {
     setRenaming(folder);
@@ -211,25 +186,12 @@ export function FoldersPage({ userId }: { userId: string }) {
     }
   }
 
-  /**
-   * Everything a drag does, offered as menu items too: dragging needs a mouse,
-   * and a keyboard or a phone needs the same moves another way.
-   */
+  function openColour(folder: Folder) {
+    setColouring(folder);
+    recolourFolder.reset();
+  }
+
   function tileMenu(alarm: Alarm): RowMenuItem[] {
-    const moves: RowMenuItem[] = groups
-      .filter((group) => group.id !== alarm.folderId)
-      .map((group) => ({
-        label: `Move to ${group.name}`,
-        onSelect: () => move.mutate({ alarm, folderId: group.id }),
-        testId: 'alarm-tile-move-button',
-      }));
-    if (alarm.folderId) {
-      moves.push({
-        label: 'Take out of its group',
-        onSelect: () => move.mutate({ alarm, folderId: null }),
-        testId: 'alarm-tile-ungroup-button',
-      });
-    }
     return [
       {
         label: 'Edit',
@@ -241,7 +203,11 @@ export function FoldersPage({ userId }: { userId: string }) {
         onSelect: () => toggle.mutate(alarm),
         testId: 'alarm-tile-toggle-button',
       },
-      ...moves,
+      {
+        label: 'Move…',
+        onSelect: () => setMoveFor(alarm),
+        testId: 'alarm-tile-move-button',
+      },
       {
         label: 'Delete',
         danger: true,
@@ -251,65 +217,20 @@ export function FoldersPage({ userId }: { userId: string }) {
     ];
   }
 
-  function endDrag() {
-    setDragged(undefined);
-    setDropTarget(undefined);
-  }
-
-  /** What makes a section a place to drop a tile: any section but its own. */
-  function dropZone(folderId: string | null) {
-    const key = sectionKey(folderId);
-    const accepts = dragged !== undefined && dragged.folderId !== folderId;
-    return {
-      onDragOver: (event: DragEvent<HTMLElement>) => {
-        if (!accepts) return;
-        event.preventDefault();
-        event.dataTransfer.dropEffect = 'move';
-        if (dropTarget !== key) setDropTarget(key);
+  function groupMenu(folder: Folder): RowMenuItem[] {
+    return [
+      { label: 'Rename', onSelect: () => openRename(folder), testId: 'folder-rename-button' },
+      { label: 'Colour', onSelect: () => openColour(folder), testId: 'folder-color-button' },
+      {
+        label: 'Delete',
+        danger: true,
+        onSelect: () => setPendingDelete(folder),
+        testId: 'folder-delete-button',
       },
-      onDragLeave: (event: DragEvent<HTMLElement>) => {
-        // Moving onto a tile inside the section is not leaving it.
-        if (event.currentTarget.contains(event.relatedTarget as Node | null)) return;
-        setDropTarget((current) => (current === key ? undefined : current));
-      },
-      onDrop: (event: DragEvent<HTMLElement>) => {
-        event.preventDefault();
-        setDropTarget(undefined);
-        const alarm = alarms.find((item) => item.id === event.dataTransfer.getData(ALARM_DRAG_TYPE));
-        if (alarm && alarm.folderId !== folderId) move.mutate({ alarm, folderId });
-      },
-      'data-drop-target': dropTarget === key ? 'true' : undefined,
-    };
-  }
-
-  function tiles(list: Alarm[], ids: TileTestIds, listTestId?: string) {
-    return (
-      <ul className="tile-grid" data-testid={listTestId}>
-        {list.map((alarm) => (
-          <AlarmTile
-            key={alarm.id}
-            alarm={alarm}
-            ids={ids}
-            dragging={dragged?.id === alarm.id}
-            moving={move.isPending && move.variables?.alarm.id === alarm.id}
-            menuItems={tileMenu(alarm)}
-            onDragStart={setDragged}
-            onDragEnd={endDrag}
-            playing={isPlaying(runOf.get(alarm.id), now)}
-            starting={
-              (runs.play.isPending && runs.play.variables?.id === alarm.id) ||
-              (runs.stop.isPending && runs.stop.variables?.id === alarm.id)
-            }
-            onPlay={(played) => runs.play.mutate(played)}
-            onStop={(stopped) => runs.stop.mutate(stopped)}
-          />
-        ))}
-      </ul>
-    );
+    ];
   }
 
   const loading = folders.isLoading || board.isLoading;
-  const looseAlarms = inSection(null);
 
   return (
     <main className="page page-wide" data-testid="folders-page">
@@ -345,19 +266,11 @@ export function FoldersPage({ userId }: { userId: string }) {
           </ul>
         ) : (
           <div className="board">
-            {alarms.length > 0 ? (
-              <p className="field-hint board-hint">
-                Drag an alarm onto a group to move it there, or use its menu.
-              </p>
-            ) : null}
-
-            {/* Shown whenever there is an alarm to drag out of a group. */}
-            {alarms.length > 0 ? (
+            {looseAlarms.length > 0 ? (
               <section
                 className="board-section"
                 aria-labelledby="loose-alarms-heading"
                 data-testid="loose-alarm-list-container"
-                {...dropZone(null)}
               >
                 <div className="board-section-header">
                   <h3 id="loose-alarms-heading" className="board-section-title">
@@ -367,93 +280,61 @@ export function FoldersPage({ userId }: { userId: string }) {
                     {looseAlarms.length} alarm{looseAlarms.length === 1 ? '' : 's'}
                   </span>
                 </div>
-                {looseAlarms.length > 0 ? (
-                  tiles(looseAlarms, LOOSE_TILE_IDS, 'loose-alarm-list')
-                ) : (
-                  <p className="empty-state board-empty">
-                    None. Drag an alarm here to take it out of its group.
-                  </p>
-                )}
+                <ul className="tile-grid" data-testid="loose-alarm-list">
+                  {looseAlarms.map((alarm) => (
+                    <AlarmTile
+                      key={alarm.id}
+                      alarm={alarm}
+                      ids={LOOSE_TILE_IDS}
+                      moving={move.isPending && move.variables?.alarm.id === alarm.id}
+                      menuItems={tileMenu(alarm)}
+                      playing={isPlaying(runOf.get(alarm.id), now)}
+                      starting={
+                        (runs.play.isPending && runs.play.variables?.id === alarm.id) ||
+                        (runs.stop.isPending && runs.stop.variables?.id === alarm.id)
+                      }
+                      onPlay={(played) => runs.play.mutate(played)}
+                      onStop={(stopped) => runs.stop.mutate(stopped)}
+                    />
+                  ))}
+                </ul>
               </section>
             ) : null}
 
             {groups.length > 0 ? (
-              <ul className="board-groups" data-testid="folder-list">
-                {groups.map((folder) => {
-                  const own = inSection(folder.id);
-                  const folded = foldedGroups.has(folder.id);
-                  return (
-                    // Each group a tile of its own, which folds to its header.
-                    <li
-                      key={folder.id}
-                      className="board-section"
-                      data-folder-id={folder.id}
-                      data-folded={folded || undefined}
-                      {...dropZone(folder.id)}
-                    >
-                      {/*
-                        The header is the group's row: the framework finds a
-                        group by this row's text, which is why the tiles sit
-                        beside it rather than inside it.
-                      */}
-                      <div
-                        className="folder-row board-section-header"
-                        data-testid="folder-row"
-                        data-folder-id={folder.id}
-                      >
-                        <div className="board-group-name">
-                          <Link
-                            className="folder-link"
-                            to={`/folders/${folder.id}`}
-                            data-testid="folder-link"
-                          >
-                            {folder.name}
-                          </Link>
-                          <span className="folder-counts" data-testid="folder-counts">
-                            {folder.alarmCount} alarm{folder.alarmCount === 1 ? '' : 's'},{' '}
-                            {folder.enabledCount} enabled
-                          </span>
-                        </div>
-                        <RowMenu
-                          label={`Actions for ${folder.name}`}
-                          testId="folder-actions-button"
-                          items={[
-                            {
-                              label: 'Rename',
-                              onSelect: () => openRename(folder),
-                              testId: 'folder-rename-button',
-                            },
-                            {
-                              label: 'Delete',
-                              danger: true,
-                              onSelect: () => setPendingDelete(folder),
-                              testId: 'folder-delete-button',
-                            },
-                          ]}
-                        />
-                        {/* Down folds the group to this row, as Up next folds; up opens it. */}
-                        <button
-                          type="button"
-                          className="group-fold"
-                          aria-label={`Alarms in ${folder.name}`}
-                          aria-expanded={!folded}
-                          onClick={() => setGroupFolded(userId, folder.id, !folded)}
-                          data-testid="folder-fold-button"
-                        >
-                          <ChevronDownIcon size={20} />
-                        </button>
-                      </div>
-                      {folded ? null : own.length > 0 ? (
-                        tiles(own, GROUPED_TILE_IDS)
-                      ) : (
-                        <p className="empty-state board-empty">
-                          No alarms yet. Drag one here.
-                        </p>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
+              <section className="board-section" aria-labelledby="groups-heading">
+                <div className="board-section-header">
+                  <h3 id="groups-heading" className="board-section-title">
+                    Groups
+                  </h3>
+                  <span className="folder-counts">
+                    {groups.length} group{groups.length === 1 ? '' : 's'}
+                  </span>
+                </div>
+                <ul className="cover-grid" data-testid="folder-list">
+                  {groups.map((folder) => {
+                    // Until the rings have come, the cover shows no alarm rather
+                    // than one that is about to change.
+                    const top = upcoming.isPending
+                      ? undefined
+                      : coverTop(folder.id, alarms, rings, alarmRuns, now);
+                    return (
+                      <GroupCover
+                        key={folder.id}
+                        folder={folder}
+                        top={top}
+                        soonest={
+                          top?.kind === 'next' &&
+                          top.ring.alarmId === soonest?.alarmId &&
+                          top.ring.utc === soonest.utc
+                        }
+                        menuItems={groupMenu(folder)}
+                        now={now}
+                      />
+                    );
+                  })}
+                </ul>
+              </section>
             ) : (
               <p className="empty-state" data-testid="folder-list-empty">
                 No groups yet. Alarms work without one — make a group when you have
@@ -463,6 +344,46 @@ export function FoldersPage({ userId }: { userId: string }) {
           </div>
         )}
       </section>
+
+      <MoveDialog
+        alarm={moveFor}
+        groups={groups}
+        onOpenChange={(open) => {
+          if (!open) setMoveFor(undefined);
+        }}
+        onMove={(folderId) => {
+          if (moveFor) move.mutate({ alarm: moveFor, folderId });
+          setMoveFor(undefined);
+        }}
+        // Back to the tile's menu, or, as the tile leaves with a moved alarm,
+        // to the cover of the group it went to.
+        focusOnClose={(alarm, movedTo) =>
+          movedTo === undefined
+            ? document.querySelector<HTMLElement>(
+                `[data-alarm-id="${alarm.id}"] [data-testid="alarm-tile-actions-button"]`,
+              )
+            : document.querySelector<HTMLElement>(
+                `[data-testid="group-cover"][data-folder-id="${movedTo ?? ''}"] .group-cover-link`,
+              )
+        }
+      />
+
+      <GroupColorDialog
+        folder={colouring}
+        onOpenChange={(open) => {
+          if (!open) setColouring(undefined);
+        }}
+        onSave={(color) => {
+          if (colouring) recolourFolder.mutate({ id: colouring.id, color });
+        }}
+        focusOnClose={(folder) =>
+          document.querySelector<HTMLElement>(
+            `[data-testid="group-cover"][data-folder-id="${folder.id}"] [data-testid="folder-actions-button"]`,
+          )
+        }
+        busy={recolourFolder.isPending}
+        error={colourError}
+      />
 
       <NameDialog
         open={renaming !== undefined}
