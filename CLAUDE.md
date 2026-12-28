@@ -922,6 +922,81 @@ Still open, and the owner's to settle:
 No test case covers the covers, their colours or Move; those are the
 owner's to write.
 
+### An outside review of the signed-in app
+
+*Decided 25 December 2026, the owner's picks from an outside review of the
+signed-in app.* It was made against the live site, which still ran the build
+from before PRs 53 to 57, so each point was checked against the code and a
+local build first.
+
+**Taken:**
+
+- **Play on each alarm on a group's page.** The covers had left the alarms
+  in a group with no play button anywhere, since only the alarms in no
+  group keep tiles. Each row of the group's table now starts with Play,
+  Stop while it plays.
+- **Opened from inside a group, an unfinished draft resumes in that
+  group.** Until then it kept the group it was started in, usually none,
+  wherever New alarm was pressed. It still resumes, as A-03 has it. The
+  dashboard's New alarm names no group, so there the draft keeps its own.
+- **Turn all on and Turn all off in each group's ⋯ menu on the
+  dashboard,** as the front page promises: "switch a group's alarms on or
+  off together". Until then it took Select and Enable selected on the
+  group's page. Chosen over a switch on each cover, and over rewording the
+  front page.
+
+These were chosen while building it, and the owner had not yet seen them:
+
+- **Each of the two is offered only when it would change something,** so
+  a group whose alarms are all on offers only Turn all off, and an empty
+  group neither. They come first in the menu, above Rename.
+- **Only the alarms that change are sent,** a hundred at a time, the most
+  `/alarms/bulk-enable` takes, and the message says "Every alarm in
+  "Work" is on." Turning on skips the overlap check, as turning one alarm
+  on does (`docs/decisions/0004`).
+- **A row's Play says its word,** "Play" or "Stop", beside the icon, and
+  is the row's one filled button. A tile's play button is the icon alone.
+
+**Confirmed and not taken, for now:**
+
+- Cancel asks "Discard your changes?" after a weekday is unticked and
+  ticked again, though nothing changed: the day goes to the end of the
+  list, and the form is compared as text.
+- The notifications switch in Settings has no label beside it, only "On"
+  or "Off" inside it, and its name flips between "Turn notifications on"
+  and "Turn notifications off". Showing "Off", it is named "Turn
+  notifications on", so a voice user saying "click Off" cannot reach it
+  (WCAG 2.5.3).
+- Send a test notification says nothing on the page afterwards, and it
+  fires while the switch is off, when alarms would not.
+- Deletes and signing out show as failed in the browser's network panel
+  (`net::ERR_ABORTED`) though the server did the work, because the web app
+  never reads an empty (204) answer. Reading it is one line.
+- On a 1280 by 800 screen, the browser's own bars push the wizard's Back,
+  Next and Cancel below the fold.
+
+**Suggested and not taken:** renaming Configuration to Sequences or
+Routines; a tooltip on the play button, and 44 px play buttons on touch
+screens; and a running sequence's step and countdown on the Configuration
+page, which the dashboard's Running card already shows.
+
+**Not bugs, or left as they are:**
+
+- The ⋯ menu's delay of over 200 ms did not reproduce: the menu is on the
+  page 6 ms after the press.
+- The 401 on the front page is the app asking whether anyone is signed in,
+  as the review of 23 December found. The ResizeObserver warning comes from
+  the front page's snapping, left alone after the flicker.
+- The Ctrl K badge is already hidden on touch screens; the review's 390 by
+  844 was a narrow desktop window, which has a keyboard.
+- The "Drag an alarm onto a group" hints go with dragging, in PR 57, and
+  the line on how a nudge reaches you came with PR 55. Neither was live.
+- No generated voice: it is a paid-tier feature, and the speech service is
+  not deployed.
+
+No test case covers Play on a group's page, Turn all on or off, or the
+draft's group; those are the owner's to write.
+
 ### No two alarms ring at once, and the wizard shows where they would
 
 *Decided 23 December 2026, by the owner:* R-08 stays as it is. Two alarms

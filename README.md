@@ -325,6 +325,7 @@ offers **Edit**, **Turn on** or **Turn off**, **Move…** and **Delete**.
 Then each group is a cover, tinted in the group's colour, with its name, how
 many alarms it has and how many of them are on, and the alarm in it that is
 playing or rings next. Click a cover to open the group's page. Its menu offers
+**Turn all on** or **Turn all off**, whichever would change something, then
 **Rename**, **Colour** and **Delete**. A group's colour is one of nine, or any
 other from a hue slider; a new group takes the next of the nine that none of
 yours has.
@@ -337,9 +338,9 @@ and the server's reason is shown.
 
 ### Play
 
-A tile's play button plays its alarm now, as if now were its start time. The
-saved schedule stays as it is, and **Stop**, on the tile or on the Running
-card, ends the run.
+A tile's play button, or **Play** on a row of a group's page, plays its alarm
+now, as if now were its start time. The saved schedule stays as it is, and
+**Stop**, on the tile, the row or the Running card, ends the run.
 
 - An alarm set for a time rings at the press, and that ring counts: "every 45
   minutes, three times", pressed at 13:10, rings at 13:10, 13:55 and 14:40.
@@ -841,6 +842,7 @@ All deterministic: no random delays, no random failures.
 | A-02 | Field-level validation with inline errors, client- and server-side, including cross-field errors (R-01) that attach to one field. | done |
 | A-03 | Four-step create wizard with a server-side draft that survives reload, and a resumable entry point. | done |
 | — | Leaving the wizard: **Cancel** backs out, and in an edit it asks first if anything changed. In a create it keeps the draft, which is what **Discard draft** is for. | done |
+| — | **New alarm** pressed inside a group resumes an unfinished draft in that group. From the dashboard, the draft keeps its own group. | done |
 | A-04 | Per-user UI state: last folder filter and sort order stored server-side, reapplied at next login. | done |
 | A-05 | Enabling or disabling a row updates optimistically, then reconciles with the server. | done |
 | A-06 | Name search is debounced by 300 ms. | done |
@@ -889,7 +891,11 @@ kebab-case, `area-element` form:
   before tiles, each with `data-alarm-id` and a menu, `alarm-tile-actions-button`
 - Move is `alarm-move-dialog`, each place in it an `alarm-move-option` with
   `data-folder-id`, which is `none` for no group. A group's colour is
-  `folder-color-dialog`, opened by `folder-color-button` in the group's menu
+  `folder-color-dialog`, opened by `folder-color-button` in the group's menu,
+  which also holds `folder-enable-all-button` and `folder-disable-all-button`
+  when they would change something
+- a row on a group's page plays with `alarm-play-button`, which is
+  `alarm-stop-button` while it plays
 - the dashboard's search keeps `alarm-search-input`, `alarm-search-empty` and
   `search-result-row`, which is an alarm. A sequence, a group and Make are
   `search-sequence-row`, `search-group-row` and `search-make-row`. As a dialog

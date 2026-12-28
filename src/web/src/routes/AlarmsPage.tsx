@@ -2,7 +2,7 @@ import { useState, type CSSProperties } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router-dom';
 import { ApiError, api } from '../api/client';
-import { folderList } from '../api/queries';
+import { folderList, upNextList } from '../api/queries';
 import {
   describeRule,
   describeWindow,
@@ -16,11 +16,15 @@ import {
 } from '../api/types';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { ConflictsPanel } from '../components/ConflictsPanel';
+import { PlayIcon, StopIcon } from '../components/icons';
 import { MoveDialog } from '../components/MoveDialog';
 import { OccurrencePreview } from '../components/OccurrencePreview';
 import { useToast } from '../components/Toaster';
+import { useAlarmRuns } from '../hooks/useAlarmRuns';
 import { useDebouncedValue } from '../hooks/useDebouncedValue';
 import { useMoveAlarm } from '../hooks/useMoveAlarm';
+import { useNow } from '../hooks/useNow';
+import { isPlaying } from '../lib/alarmRun';
 import { coverShades } from '../lib/groupColors';
 import { clock, instantPhrase, ringPhrase } from '../lib/when';
 
@@ -74,6 +78,14 @@ export function AlarmsPage() {
     queryKey: ['alarm-draft'],
     queryFn: () => api.get<{ draft: AlarmDraft | null }>('/me/alarm-draft'),
   });
+
+  // Play, as on the dashboard. Which alarm plays comes from the poll the
+  // Running card reads, so a row and the card never disagree.
+  const upcoming = useQuery({ ...upNextList, refetchInterval: 60_000 });
+  const runs = useAlarmRuns();
+  const runOf = new Map((upcoming.data?.alarmRuns ?? []).map((run) => [run.alarmId, run]));
+  // Read often while something plays, so play comes back once its last ring has rung.
+  const now = useNow(runOf.size > 0 ? 5_000 : 60_000);
 
   // A-04: the stored sort order is applied once, before the first list request
   // that the user would notice.
@@ -409,6 +421,16 @@ export function AlarmsPage() {
                     </button>
                   </td>
                   <td className="row-actions">
+                    <RowPlay
+                      alarm={alarm}
+                      playing={isPlaying(runOf.get(alarm.id), now)}
+                      starting={
+                        (runs.play.isPending && runs.play.variables?.id === alarm.id) ||
+                        (runs.stop.isPending && runs.stop.variables?.id === alarm.id)
+                      }
+                      onPlay={(played) => runs.play.mutate(played)}
+                      onStop={(stopped) => runs.stop.mutate(stopped)}
+                    />
                     <button
                       type="button"
                       className="button"
@@ -508,6 +530,44 @@ export function AlarmsPage() {
         }
       />
     </main>
+  );
+}
+
+interface RowPlayProps {
+  alarm: Alarm;
+  playing: boolean;
+  /** A press is on its way to the server. */
+  starting: boolean;
+  onPlay: (alarm: Alarm) => void;
+  onStop: (alarm: Alarm) => void;
+}
+
+/**
+ * Play, an alarm's one quick action, as a tile's play button is on the
+ * dashboard, here with its word: it starts the alarm as if now were its start
+ * time, and is Stop while it plays. The alarms in a group lost their tiles
+ * when the dashboard gave each group a cover, so their page carries it
+ * (decided 25 December 2026).
+ */
+function RowPlay({ alarm, playing, starting, onPlay, onStop }: RowPlayProps) {
+  return (
+    <button
+      type="button"
+      className={`button row-play-button${playing ? '' : ' button-primary'}`}
+      aria-label={`${playing ? 'Stop' : 'Play'} ${alarm.name}`}
+      // Not disabled while it goes: a disabled button loses the focus.
+      aria-disabled={starting || undefined}
+      data-playing={playing || undefined}
+      onClick={() => {
+        if (starting) return;
+        if (playing) onStop(alarm);
+        else onPlay(alarm);
+      }}
+      data-testid={playing ? 'alarm-stop-button' : 'alarm-play-button'}
+    >
+      {playing ? <StopIcon size={12} /> : <PlayIcon size={12} />}
+      {playing ? 'Stop' : 'Play'}
+    </button>
   );
 }
 

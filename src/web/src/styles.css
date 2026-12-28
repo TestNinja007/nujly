@@ -1711,6 +1711,23 @@ input.color-swatch {
   gap: 6px;
 }
 
+/* Play on a group page's row: the row's one filled button, and quieter while it plays. */
+.row-play-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.row-play-button[data-playing] {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.row-play-button[aria-disabled='true'] {
+  cursor: progress;
+  opacity: 0.6;
+}
+
 .wizard-steps {
   display: flex;
   flex-wrap: wrap;

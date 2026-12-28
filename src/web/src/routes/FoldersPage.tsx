@@ -145,6 +145,34 @@ export function FoldersPage({ userId }: { userId: string }) {
     onSettled: () => refreshAfterAlarmChange(),
   });
 
+  /**
+   * Turn all on or off, from a group's menu, as the front page promises
+   * (decided 25 December 2026). Only the alarms that change are sent, a
+   * hundred at a time, the most bulk-enable takes. Turning on skips the
+   * overlap check, as turning one alarm on does (docs/decisions/0004).
+   */
+  const switchGroup = useMutation({
+    mutationFn: async ({ enabled, ids }: { folder: Folder; enabled: boolean; ids: string[] }) => {
+      for (let start = 0; start < ids.length; start += 100) {
+        await api.post<AlarmList>('/alarms/bulk-enable', {
+          ids: ids.slice(start, start + 100),
+          enabled,
+        });
+      }
+    },
+    onSuccess: (_result, { folder, enabled }) => {
+      toast.push('success', `Every alarm in "${folder.name}" is ${enabled ? 'on' : 'off'}.`);
+    },
+    onError: (error) => {
+      toast.push('error', error instanceof ApiError ? error.message : 'Could not change the alarms.');
+    },
+    onSettled: async () => {
+      await refreshAfterAlarmChange();
+      void queryClient.invalidateQueries({ queryKey: ['folder'] });
+      void queryClient.invalidateQueries({ queryKey: ['folder-summary'] });
+    },
+  });
+
   const deleteAlarm = useMutation({
     mutationFn: (alarm: Alarm) => api.delete<void>(`/alarms/${alarm.id}`),
     onSuccess: (_result, alarm) => {
@@ -218,7 +246,28 @@ export function FoldersPage({ userId }: { userId: string }) {
   }
 
   function groupMenu(folder: Folder): RowMenuItem[] {
+    // Each is offered only when it would change something, and neither for
+    // an empty group, or before every alarm has loaded.
+    const own = alarms.filter((alarm) => alarm.folderId === folder.id);
+    const off = own.filter((alarm) => !alarm.enabled).map((alarm) => alarm.id);
+    const on = own.filter((alarm) => alarm.enabled).map((alarm) => alarm.id);
+    const switches: RowMenuItem[] = [];
+    if (off.length > 0) {
+      switches.push({
+        label: 'Turn all on',
+        onSelect: () => switchGroup.mutate({ folder, enabled: true, ids: off }),
+        testId: 'folder-enable-all-button',
+      });
+    }
+    if (on.length > 0) {
+      switches.push({
+        label: 'Turn all off',
+        onSelect: () => switchGroup.mutate({ folder, enabled: false, ids: on }),
+        testId: 'folder-disable-all-button',
+      });
+    }
     return [
+      ...switches,
       { label: 'Rename', onSelect: () => openRename(folder), testId: 'folder-rename-button' },
       { label: 'Colour', onSelect: () => openColour(folder), testId: 'folder-color-button' },
       {
