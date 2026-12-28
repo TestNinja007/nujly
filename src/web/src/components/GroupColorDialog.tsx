@@ -1,6 +1,7 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import { useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import type { Folder } from '../api/types';
+import { useFocusOnClose, type FocusTarget } from '../hooks/useFocusOnClose';
 import {
   GROUP_COLORS,
   colorName,
@@ -17,11 +18,12 @@ interface GroupColorDialogProps {
   onOpenChange: (open: boolean) => void;
   onSave: (color: string) => void;
   /**
-   * Where the focus goes when it closes. Radix would give it to a
-   * Dialog.Trigger, and this is opened from the group's menu instead, so
-   * without an answer the focus is left on the page itself.
+   * Where the focus goes when it closes. With no answer it goes back to what
+   * had it before the dialog opened, if that is still on the page
+   * (useFocusOnClose). This is opened from the group's menu, whose item has
+   * gone by then, so it needs an answer.
    */
-  focusOnClose?: (folder: Folder) => HTMLElement | null | undefined;
+  focusOnClose?: (folder: Folder) => FocusTarget;
   busy?: boolean;
   error?: string;
 }
@@ -54,6 +56,7 @@ export function GroupColorDialog({
   const content = useRef<HTMLDivElement>(null);
   /** The group it was opened for, kept until it has closed and the prop is gone. */
   const openedFor = useRef<Folder | undefined>(undefined);
+  const returnFocus = useFocusOnClose(focusOnClose);
   const hue = hueOf(chosen);
   const shades = coverShades(chosen);
   const named = colorName(chosen);
@@ -74,6 +77,8 @@ export function GroupColorDialog({
           data-testid="folder-color-dialog"
           onOpenAutoFocus={(event) => {
             openedFor.current = folder;
+            // First, while what opened it still has the focus.
+            returnFocus.opened();
             // On the swatch already chosen, as Tab into the swatches would,
             // so that Space does not choose the first of them instead.
             const checked = content.current?.querySelector<HTMLInputElement>('.color-swatch:checked');
@@ -84,10 +89,7 @@ export function GroupColorDialog({
           onCloseAutoFocus={(event) => {
             const opened = openedFor.current;
             openedFor.current = undefined;
-            const target = opened ? focusOnClose?.(opened) : undefined;
-            if (!target) return;
-            event.preventDefault();
-            target.focus();
+            if (opened) returnFocus.closed(event, opened);
           }}
         >
           <Dialog.Title className="dialog-title">Colour</Dialog.Title>
