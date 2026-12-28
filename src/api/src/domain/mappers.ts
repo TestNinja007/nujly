@@ -30,6 +30,7 @@ export interface AlarmRow {
 export interface FolderRow {
   id: string;
   name: string;
+  color: string;
   alarm_count: number;
   enabled_count: number;
   created_at: Date;
@@ -67,6 +68,7 @@ export function toFolder(row: FolderRow): Folder {
   return {
     id: row.id,
     name: row.name,
+    color: row.color,
     alarmCount: row.alarm_count,
     enabledCount: row.enabled_count,
     createdAt: row.created_at.toISOString(),

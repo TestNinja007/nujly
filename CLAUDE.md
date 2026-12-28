@@ -647,8 +647,9 @@ under the parts that are. From the top:
 - **Then C's Running card and Up next,** always there, each folding to a
   bar; see "The dashboard's two cards". Until 22 December 2026 each showed
   only when there was something in it.
-- **Then E's group cards,** each tinted its group's colour. Each group is
-  already a tile of its own that folds; see "Each group a tile that folds".
+- **Then E's group cards,** each tinted its group's colour; see "The
+  dashboard: a cover for each group". From 22 to 23 December 2026 each
+  group was a tile of its own that folded.
 - **Inside a group, each alarm is one of C's cards:** its name, what it does,
   a bar drawing its pattern, and one quick action, **play**.
 
@@ -851,6 +852,150 @@ page, and dragging go with them. How these tiles become its tinted group
 cards, and whether that still holds, is the owner's to settle.
 
 No test case covers folding a group; that is the owner's to write.
+
+**Replaced on 23 December 2026** by "The dashboard: a cover for each group",
+below. Folding goes with the tiles.
+
+### The dashboard: a cover for each group
+
+*Decided 23 December 2026, the owner's choice of two:* the dashboard shows
+each group as one of sample E's covers, tinted in the group's colour, with
+its name, how many alarms it has and how many are on, and on top the alarm
+in it that is playing or rings next. The cover opens the group's page. The
+folding tiles of the day before go, and dragging with them: an alarm moves
+by choosing where it goes from a list. The other choice was to keep the
+folding tiles and tint them.
+
+These were chosen while building it, and the owner had not yet seen them:
+
+- **The nine colours, in the order new groups take them:** the brand's
+  indigo, then sample E's amber, green, coral and slate, then sky, rose,
+  teal and olive. Once all nine are taken, a new group takes the one the
+  fewest groups have. The groups that already existed took them in turn,
+  in the order each person made them (migration 0016), and the seed's do
+  too.
+- **A cover is not drawn in the colour itself.** Its tint, and the ink of
+  its name, take the colour's hue at fixed lightnesses in OKLCH, so any
+  colour from the slider reads at over 6:1 and the counts at over 7:1.
+- **The colour is set from the group's ⋯ menu, Colour,** with the nine as
+  swatches, the hue slider, and the cover drawn as it will look. A new
+  group is not asked; it takes the next of the nine.
+- **The cover's alarm** is one that is playing, with "Running" and the ring
+  it waits for: "2 of 3 at 01:55 PM". Else the next to ring in the coming
+  day, as far as Up next reads ahead, with its time, and "next" if no
+  alarm anywhere rings sooner. Else the first alarm that is on, at its
+  time, and "No alarms yet" for an empty group. A second card shows behind
+  it when the group has two or more alarms. The rings come from Up next's
+  own request, so listing the groups works out none.
+- **The alarms in no group stay at the top, as tiles,** not in sample E's
+  dashed "Not in a group" cover: R-20 lists them "at the top level", and
+  the framework's spec for it checks that no group stands in for having
+  none. The covers sit under them, where the group tiles were.
+- **Move opens a list** of Not in a group and every group, each with its
+  colour, and the alarm's own place marked "where it is now" and not
+  offered. It replaces "Move to" each group and "Take out of its group" in
+  a tile's ⋯ menu, and each row on a group's page has it too.
+- **The group's page keeps its table,** and its heading takes the group's
+  colour. The owner's choice had the page show the alarms as C's cards,
+  which waits: the table carries A-05's switch and A-08's checkboxes,
+  which C's card of 17 December has no room for, and the framework's page
+  object reads it. Both are the owner's to change.
+- **A cover keeps the group row's ids,** on its header only, so the
+  framework's dashboard page finds a group, its link and its menu as
+  before, and an alarm's name on a cover never makes two groups match.
+- **"Running" on a cover is the Running card's indigo,** not sample E's
+  green, so running is one colour throughout the app.
+- **After a move the focus goes to where the alarm went:** the cover of
+  its new group on the dashboard, or the page's heading on a group's
+  page, since the button that opened the list leaves with the alarm.
+  Closed without a move, Move and Colour give the focus back to the
+  button that opened them. Delete, from the same menus, still leaves it
+  on the page itself, as it did before.
+- **Colour opens on the swatch already chosen,** and the slider says its
+  hue in a word, so a colour from it reads "Your own red".
+
+Still open, and the owner's to settle:
+
+- **C's cards on the group's page,** and with them whether A-05's switch
+  and A-08's checkboxes stay.
+
+No test case covers the covers, their colours or Move; those are the
+owner's to write.
+
+### An outside review of the signed-in app
+
+*Decided 25 December 2026, the owner's picks from an outside review of the
+signed-in app.* It was made against the live site, which still ran the build
+from before PRs 53 to 57, so each point was checked against the code and a
+local build first.
+
+**Taken:**
+
+- **Play on each alarm on a group's page.** The covers had left the alarms
+  in a group with no play button anywhere, since only the alarms in no
+  group keep tiles. Each row of the group's table now starts with Play,
+  Stop while it plays.
+- **Opened from inside a group, an unfinished draft resumes in that
+  group.** Until then it kept the group it was started in, usually none,
+  wherever New alarm was pressed. It still resumes, as A-03 has it. The
+  dashboard's New alarm names no group, so there the draft keeps its own.
+- **Turn all on and Turn all off in each group's ⋯ menu on the
+  dashboard,** as the front page promises: "switch a group's alarms on or
+  off together". Until then it took Select and Enable selected on the
+  group's page. Chosen over a switch on each cover, and over rewording the
+  front page.
+
+These were chosen while building it, and the owner had not yet seen them:
+
+- **Each of the two is offered only when it would change something,** so
+  a group whose alarms are all on offers only Turn all off, and an empty
+  group neither. They come first in the menu, above Rename.
+- **Only the alarms that change are sent,** a hundred at a time, the most
+  `/alarms/bulk-enable` takes, and the message says "Every alarm in
+  "Work" is on." Turning on skips the overlap check, as turning one alarm
+  on does (`docs/decisions/0004`).
+- **A row's Play says its word,** "Play" or "Stop", beside the icon, and
+  is the row's one filled button. A tile's play button is the icon alone.
+
+**Confirmed and not taken, for now:**
+
+- Cancel asks "Discard your changes?" after a weekday is unticked and
+  ticked again, though nothing changed: the day goes to the end of the
+  list, and the form is compared as text.
+- The notifications switch in Settings has no label beside it, only "On"
+  or "Off" inside it, and its name flips between "Turn notifications on"
+  and "Turn notifications off". Showing "Off", it is named "Turn
+  notifications on", so a voice user saying "click Off" cannot reach it
+  (WCAG 2.5.3).
+- Send a test notification says nothing on the page afterwards, and it
+  fires while the switch is off, when alarms would not.
+- Deletes and signing out show as failed in the browser's network panel
+  (`net::ERR_ABORTED`) though the server did the work, because the web app
+  never reads an empty (204) answer. Reading it is one line.
+- On a 1280 by 800 screen, the browser's own bars push the wizard's Back,
+  Next and Cancel below the fold.
+
+**Suggested and not taken:** renaming Configuration to Sequences or
+Routines; a tooltip on the play button, and 44 px play buttons on touch
+screens; and a running sequence's step and countdown on the Configuration
+page, which the dashboard's Running card already shows.
+
+**Not bugs, or left as they are:**
+
+- The ⋯ menu's delay of over 200 ms did not reproduce: the menu is on the
+  page 6 ms after the press.
+- The 401 on the front page is the app asking whether anyone is signed in,
+  as the review of 23 December found. The ResizeObserver warning comes from
+  the front page's snapping, left alone after the flicker.
+- The Ctrl K badge is already hidden on touch screens; the review's 390 by
+  844 was a narrow desktop window, which has a keyboard.
+- The "Drag an alarm onto a group" hints go with dragging, in PR 57, and
+  the line on how a nudge reaches you came with PR 55. Neither was live.
+- No generated voice: it is a paid-tier feature, and the speech service is
+  not deployed.
+
+No test case covers Play on a group's page, Turn all on or off, or the
+draft's group; those are the owner's to write.
 
 ### No two alarms ring at once, and the wizard shows where they would
 
