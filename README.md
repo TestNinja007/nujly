@@ -152,7 +152,7 @@ restores everything.
 | `PORT` | `8080` | The API serves the built SPA on this port too, so everything is one origin. |
 | `TEST_SUPPORT` | `0` | `1` mounts the `/api/v1/test/*` hooks. With any other value they are absent from the router and from the OpenAPI document. |
 | `SEED_ANCHOR` | `2026-06-15T18:00:00Z` | Every seeded date derives from this instant, so reseeding twice produces identical data. |
-| `DEMO_MODE` | `0` | `1` shows the public-sandbox banner on every page. The deployed instance sets it; leave it off locally. |
+| `DEMO_MODE` | `0` | `1` shows the public-sandbox banner on every page, and on the sign-in page a button that fills in `user-one@example.com`, the shared account. The deployed instance sets it; leave it off locally. |
 | `REGISTRATION_OPEN` | `0` | `1` opens registration and shows the sign-up link. Off locally, so the seeded-users baseline stays unchanged. |
 | `ADMIN_EMAIL` | — | The owner's address. Once confirmed, that account is an administrator on the advanced tier. See [Administering accounts](#administering-accounts). |
 | `MAIL_TRANSPORT` | `capture` | `capture`, `log` or `smtp`. See [Email](#email). |
@@ -165,6 +165,10 @@ restores everything.
 | `SPEECH_SERVICE_URL` | — | Where the speech service is. Unset means no generated speech: the browser uses its own voice. |
 | `SPEECH_SERVICE_TOKEN` | — | Presented to the speech service on every call. Must match the service's own setting. |
 | `SPEECH_SERVICE_TIMEOUT_MS` | `25000` | How long to wait for audio. Longer than the service's own 20s provider timeout, so a slow provider is reported by the service that knows why. |
+
+The server writes `DEMO_MODE` and `REGISTRATION_OPEN` into the page it serves, in a
+`nujly-boot` block at the end of its head, so the first frame already shows the
+right banner and buttons; `/health` says the same once it answers.
 
 The speech service reads its own settings, separately:
 
@@ -302,31 +306,41 @@ offered as chips under the box.
 has scrolled away, a search button shows in the top bar, and Ctrl K opens the
 same search as a dialog, on any page.
 
-Under the box, two cards appear only when they have something to show:
+Under the box are two cards, each of which folds to a bar under the arrow at its
+corner:
 
 - **Running**, while a sequence runs or an alarm plays. For a sequence it shows
   the step under way, the pass drawn as a bar, a ring counting down to the next
   step, and **Stop**. For an alarm it shows which ring is next and of how many,
   the run drawn as a bar, a ring counting down to the next ring, and **Stop**.
+  While nothing runs, it shows the last run, with **Play** to run it again.
 - **Up next**: the next five alarms due within a day, each at its next ring.
+  When fewer are due, the rest are the alarms that rang most recently, under
+  **Earlier**.
 
-Below them, every alarm is a tile, in a section per group, with the alarms in no
-group first (R-20). Drag a tile onto another section to move it into that group,
-or onto **Not in a group** to take it out (R-33). Click a tile to open it, or
-press its **play** button to play it now; see "Play" below. Each tile's menu
-does the same without dragging, which needs a mouse: **Edit**, **Turn on** or
-**Turn off**, **Move to** each other group, **Take out of its group**, and
-**Delete**.
+Below them, the alarms in no group come first, as tiles (R-20). Click a tile to
+open it, or press its **play** button to play it now; see "Play" below. Its menu
+offers **Edit**, **Turn on** or **Turn off**, **Move…** and **Delete**.
 
-A move shows at once. It goes back if the server refuses it, typically because
+Then each group is a cover, tinted in the group's colour, with its name, how
+many alarms it has and how many of them are on, and the alarm in it that is
+playing or rings next. Click a cover to open the group's page. Its menu offers
+**Turn all on** or **Turn all off**, whichever would change something, then
+**Rename**, **Colour** and **Delete**. A group's colour is one of nine, or any
+other from a hue slider; a new group takes the next of the nine that none of
+yours has.
+
+**Move…** lists **Not in a group** and every group, and moves the alarm to the
+one chosen (R-33). Each row on a group's page has **Move** too. A move shows at
+once on the dashboard. It goes back if the server refuses it, typically because
 the name is taken in that group (R-09) or among the alarms in no group (R-21),
 and the server's reason is shown.
 
 ### Play
 
-A tile's play button plays its alarm now, as if now were its start time. The
-saved schedule stays as it is, and **Stop**, on the tile or on the Running
-card, ends the run.
+A tile's play button, or **Play** on a row of a group's page, plays its alarm
+now, as if now were its start time. The saved schedule stays as it is, and
+**Stop**, on the tile, the row or the Running card, ends the run.
 
 - An alarm set for a time rings at the press, and that ring counts: "every 45
   minutes, three times", pressed at 13:10, rings at 13:10, 13:55 and 14:40.
@@ -768,8 +782,8 @@ Every non-2xx response uses one envelope:
 | POST | `/auth/reset-password` | Sets a new password and signs in, destroying every other session. |
 | POST | `/auth/login`, `/auth/logout` | |
 | GET | `/auth/me` | Returns the user and the CSRF token. |
-| GET/POST | `/folders` | |
-| GET/PATCH/DELETE | `/folders/{id}` | Delete needs `?confirm=true` (R-10). |
+| GET/POST | `/folders` | A group has a `color`, `#rrggbb`. Created without one, it takes the next of the nine that none of the user's groups has. |
+| GET/PATCH/DELETE | `/folders/{id}` | PATCH changes the name, the colour, or both. Delete needs `?confirm=true` (R-10). |
 | GET | `/folders/{id}/summary` | Counts, plus the next occurrence. |
 | GET | `/folders/{id}/conflicts` | R-08 collisions involving the group's alarms, one row per colliding pair. The other alarm may be in the group, in another, or in none, and carries its group. |
 | GET/POST | `/alarms` | Filters: `folderId`, `enabled`, `q`, `sort`, `page`, `pageSize`. |
@@ -828,6 +842,7 @@ All deterministic: no random delays, no random failures.
 | A-02 | Field-level validation with inline errors, client- and server-side, including cross-field errors (R-01) that attach to one field. | done |
 | A-03 | Four-step create wizard with a server-side draft that survives reload, and a resumable entry point. | done |
 | — | Leaving the wizard: **Cancel** backs out, and in an edit it asks first if anything changed. In a create it keeps the draft, which is what **Discard draft** is for. | done |
+| — | **New alarm** pressed inside a group resumes an unfinished draft in that group. From the dashboard, the draft keeps its own group. | done |
 | A-04 | Per-user UI state: last folder filter and sort order stored server-side, reapplied at next login. | done |
 | A-05 | Enabling or disabling a row updates optimistically, then reconciles with the server. | done |
 | A-06 | Name search is debounced by 300 ms. | done |
@@ -869,11 +884,18 @@ kebab-case, `area-element` form:
 - buttons end in `-button`: `wizard-next-button`, `alarm-delete-button`
 - repeated rows share one id and carry their own identity in a data attribute:
   `alarm-row` with `data-alarm-id`, `folder-row` with `data-folder-id`
-- on the dashboard, `folder-row` is a group's header, holding only its name,
-  counts and menu, so finding a group by its text never matches an alarm's
-  name. Tiles are `loose-alarm-row` for alarms in no group, as the rows were
-  before tiles, and `group-alarm-tile` for the rest, each with `data-alarm-id`
-  and a menu, `alarm-tile-actions-button`
+- on the dashboard, a group is a `group-cover` with `data-folder-id`, and its
+  `folder-row` is the cover's header, holding only its name, counts and menu,
+  so finding a group by its text never matches the name of the alarm on its
+  cover. The alarms in no group are tiles, `loose-alarm-row`, as the rows were
+  before tiles, each with `data-alarm-id` and a menu, `alarm-tile-actions-button`
+- Move is `alarm-move-dialog`, each place in it an `alarm-move-option` with
+  `data-folder-id`, which is `none` for no group. A group's colour is
+  `folder-color-dialog`, opened by `folder-color-button` in the group's menu,
+  which also holds `folder-enable-all-button` and `folder-disable-all-button`
+  when they would change something
+- a row on a group's page plays with `alarm-play-button`, which is
+  `alarm-stop-button` while it plays
 - the dashboard's search keeps `alarm-search-input`, `alarm-search-empty` and
   `search-result-row`, which is an alarm. A sequence, a group and Make are
   `search-sequence-row`, `search-group-row` and `search-make-row`. As a dialog

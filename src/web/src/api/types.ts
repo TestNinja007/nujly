@@ -58,6 +58,8 @@ export interface Session {
 export interface Folder {
   id: string;
   name: string;
+  /** #rrggbb: one of nine, or any other from a hue slider (lib/groupColors.ts). */
+  color: string;
   alarmCount: number;
   enabledCount: number;
   createdAt: string;

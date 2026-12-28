@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router-dom';
 import { ApiError, api } from '../api/client';
+import { folderList, upNextList } from '../api/queries';
 import {
   describeRule,
   describeWindow,
@@ -15,9 +16,16 @@ import {
 } from '../api/types';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { ConflictsPanel } from '../components/ConflictsPanel';
+import { PlayIcon, StopIcon } from '../components/icons';
+import { MoveDialog } from '../components/MoveDialog';
 import { OccurrencePreview } from '../components/OccurrencePreview';
 import { useToast } from '../components/Toaster';
+import { useAlarmRuns } from '../hooks/useAlarmRuns';
 import { useDebouncedValue } from '../hooks/useDebouncedValue';
+import { useMoveAlarm } from '../hooks/useMoveAlarm';
+import { useNow } from '../hooks/useNow';
+import { isPlaying } from '../lib/alarmRun';
+import { coverShades } from '../lib/groupColors';
 import { nextOrPrevious } from '../lib/nextOrPrevious';
 import { clock, instantPhrase, ringPhrase } from '../lib/when';
 
@@ -58,6 +66,8 @@ export function AlarmsPage() {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [previewFor, setPreviewFor] = useState<Alarm | undefined>();
   const [pendingDelete, setPendingDelete] = useState<Alarm | undefined>();
+  /** The alarm whose list of places to move to is open. */
+  const [moveFor, setMoveFor] = useState<Alarm | undefined>();
   const [uiStateLoaded, setUiStateLoaded] = useState(false);
 
   const debouncedSearch = useDebouncedValue(search);
@@ -78,6 +88,14 @@ export function AlarmsPage() {
     queryKey: ['alarm-draft'],
     queryFn: () => api.get<{ draft: AlarmDraft | null }>('/me/alarm-draft'),
   });
+
+  // Play, as on the dashboard. Which alarm plays comes from the poll the
+  // Running card reads, so a row and the card never disagree.
+  const upcoming = useQuery({ ...upNextList, refetchInterval: 60_000 });
+  const runs = useAlarmRuns();
+  const runOf = new Map((upcoming.data?.alarmRuns ?? []).map((run) => [run.alarmId, run]));
+  // Read often while something plays, so play comes back once its last ring has rung.
+  const now = useNow(runOf.size > 0 ? 5_000 : 60_000);
 
   // A-04: the stored sort order is applied once, before the first list request
   // that the user would notice.
@@ -192,6 +210,10 @@ export function AlarmsPage() {
     },
   });
 
+  // Every group, for Move to list where an alarm can go.
+  const groups = useQuery(folderList);
+  const move = useMoveAlarm(groups.data?.items ?? []);
+
   const rows = alarms.data?.items ?? [];
   const alarmCount = folder.data?.alarmCount ?? 0;
   const showMultiAlarmTools = alarmCount >= MULTI_ALARM_THRESHOLD;
@@ -223,8 +245,14 @@ export function AlarmsPage() {
         </span>
       </nav>
 
-      <header className="page-header">
-        <h1 className="page-title">
+      {/* A group's page takes its colour, as its cover on the dashboard does. */}
+      <header
+        className={folder.data && !unfiled ? 'page-header group-page-header' : 'page-header'}
+        style={groupShades(folder.data && !unfiled ? folder.data.color : undefined)}
+        data-testid="alarms-page-header"
+      >
+        {/* Focusable from code, for where the focus goes once a row has moved away. */}
+        <h1 className="page-title" id="alarms-page-title" tabIndex={-1}>
           {unfiled ? 'Not in a group' : (folder.data?.name ?? 'Alarms')}
         </h1>
         <Link
@@ -403,6 +431,16 @@ export function AlarmsPage() {
                     </button>
                   </td>
                   <td className="row-actions">
+                    <RowPlay
+                      alarm={alarm}
+                      playing={isPlaying(runOf.get(alarm.id), now)}
+                      starting={
+                        (runs.play.isPending && runs.play.variables?.id === alarm.id) ||
+                        (runs.stop.isPending && runs.stop.variables?.id === alarm.id)
+                      }
+                      onPlay={(played) => runs.play.mutate(played)}
+                      onStop={(stopped) => runs.stop.mutate(stopped)}
+                    />
                     <button
                       type="button"
                       className="button"
@@ -420,6 +458,15 @@ export function AlarmsPage() {
                     >
                       Edit
                     </Link>
+                    <button
+                      type="button"
+                      className="button"
+                      onClick={() => setMoveFor(alarm)}
+                      aria-label={`Move ${alarm.name}`}
+                      data-testid="alarm-move-button"
+                    >
+                      Move
+                    </button>
                     <button
                       type="button"
                       className="button button-danger"
@@ -474,6 +521,77 @@ export function AlarmsPage() {
         }}
         testId="alarm-delete-dialog"
       />
+
+      <MoveDialog
+        alarm={moveFor}
+        groups={groups.data?.items ?? []}
+        onOpenChange={(open) => {
+          if (!open) setMoveFor(undefined);
+        }}
+        onMove={(to) => {
+          if (moveFor) {
+            const moved = moveFor.id;
+            move.mutate({ alarm: moveFor, folderId: to });
+            // It leaves this page, so it leaves what is selected on it too.
+            setSelected((current) => new Set([...current].filter((id) => id !== moved)));
+          }
+          setMoveFor(undefined);
+        }}
+        // Back to the row's Move, or, as the row leaves with a moved alarm, to
+        // the page's heading.
+        focusOnClose={(alarm, movedTo) =>
+          movedTo === undefined
+            ? document.querySelector<HTMLElement>(
+                `[data-alarm-id="${alarm.id}"] [data-testid="alarm-move-button"]`,
+              )
+            : document.getElementById('alarms-page-title')
+        }
+      />
     </main>
   );
+}
+
+interface RowPlayProps {
+  alarm: Alarm;
+  playing: boolean;
+  /** A press is on its way to the server. */
+  starting: boolean;
+  onPlay: (alarm: Alarm) => void;
+  onStop: (alarm: Alarm) => void;
+}
+
+/**
+ * Play, an alarm's one quick action, as a tile's play button is on the
+ * dashboard, here with its word: it starts the alarm as if now were its start
+ * time, and is Stop while it plays. The alarms in a group lost their tiles
+ * when the dashboard gave each group a cover, so their page carries it
+ * (decided 25 December 2026).
+ */
+function RowPlay({ alarm, playing, starting, onPlay, onStop }: RowPlayProps) {
+  return (
+    <button
+      type="button"
+      className={`button row-play-button${playing ? '' : ' button-primary'}`}
+      aria-label={`${playing ? 'Stop' : 'Play'} ${alarm.name}`}
+      // Not disabled while it goes: a disabled button loses the focus.
+      aria-disabled={starting || undefined}
+      data-playing={playing || undefined}
+      onClick={() => {
+        if (starting) return;
+        if (playing) onStop(alarm);
+        else onPlay(alarm);
+      }}
+      data-testid={playing ? 'alarm-stop-button' : 'alarm-play-button'}
+    >
+      {playing ? <StopIcon size={12} /> : <PlayIcon size={12} />}
+      {playing ? 'Stop' : 'Play'}
+    </button>
+  );
+}
+
+/** The CSS a group's colour sets on its page's header, or none. */
+function groupShades(color: string | undefined): CSSProperties | undefined {
+  if (!color) return undefined;
+  const { tint, ink } = coverShades(color);
+  return { '--cover-tint': tint, '--cover-ink': ink } as CSSProperties;
 }

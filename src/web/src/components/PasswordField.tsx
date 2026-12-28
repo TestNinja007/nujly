@@ -29,6 +29,9 @@ export function PasswordField({
   hint,
 }: PasswordFieldProps) {
   const [revealed, setRevealed] = useState(false);
+  // Nothing to say until it has been pressed.
+  const [pressed, setPressed] = useState(false);
+  const what = label.toLowerCase();
 
   const errorId = `${id}-error`;
   const hintId = `${id}-hint`;
@@ -49,20 +52,32 @@ export function PasswordField({
           aria-describedby={describedBy}
           data-testid={testId}
         />
+        {/*
+          Its name says what pressing it does next, as its word does, and
+          contains that word (WCAG 2.5.3), so a voice user can say "click
+          Hide". Until 23 December 2026 it was a toggle named "Show password"
+          whatever it showed; a toggle's name must not change, so it is no
+          longer one, and the line under it says what happened instead.
+        */}
         <button
           type="button"
           className="password-reveal"
-          // aria-pressed carries the state, so the name stays stable for a
-          // locator while screen readers still hear whether it is on.
-          aria-pressed={revealed}
           aria-controls={id}
-          aria-label="Show password"
-          onClick={() => setRevealed((current) => !current)}
+          aria-label={`${revealed ? 'Hide' : 'Show'} ${what}`}
+          onClick={() => {
+            setRevealed((current) => !current);
+            setPressed(true);
+          }}
           data-testid={`${testId}-reveal-toggle`}
         >
           {revealed ? 'Hide' : 'Show'}
         </button>
       </div>
+
+      {/* A name that changes under focus is often not read out, so this says it. */}
+      <span className="visually-hidden" role="status" data-testid={`${testId}-reveal-status`}>
+        {pressed ? `Your ${what} is ${revealed ? 'shown' : 'hidden'}.` : ''}
+      </span>
 
       {error ? (
         <p id={errorId} className="field-error" data-testid={`${testId}-error`}>

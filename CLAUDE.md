@@ -334,7 +334,9 @@ only by what snapping does not change; the page rests at its very top, so
 the notice shows; and a decision that undoes itself six times in a second
 turns snapping off until the window changes size. **Check the front page
 with the sandbox notice showing:** in Playwright, answer `/api/v1/health`
-with `demoMode: true`.
+with `demoMode: true`, and rewrite the `nujly-boot` block in the page to say
+the same. Since 23 December 2026 the block is what shows the notice from the
+first frame; `/health` alone shows it only once it answers.
 
 ### The first screen: made in seconds
 
@@ -461,6 +463,88 @@ review's suggestions:*
   on the first screen, and rewrites of the three cards under the story. The
   owner took only the headline and the story.
 
+### An outside review of nudgely.ca
+
+*Decided 23 December 2026, the owner's picks from an outside review of the
+public site.* Each point was checked against the code and the live site
+first.
+
+**The bugs, all fixed:**
+
+- **The first frame knows what the server says.** The server writes
+  `demoMode` and `registrationOpen` into the page it serves, as a
+  `nujly-boot` block (`src/api/src/http/webPage.ts`), and the web app shows
+  them until `/health` answers, which then wins (`useServerFlags`). Until
+  then the front page said "Sign-ups are closed on this instance." and the
+  sandbox notice was missing until `/health` answered, and everything moved
+  when it did. Where nothing has said, as under Vite's own server, the pages
+  offer neither answer rather than guess.
+- **The page head** has a description, link-preview tags and a favicon,
+  where it had none. The preview picture is the headline and its line beside
+  the day ring, 1200 by 630 (`src/web/public/og-image.png`). It names
+  nudgely.ca, because a link preview needs a full address: the next rename
+  changes it in `src/web/index.html`. The favicon is the logo's bell, white
+  on the indigo, as SVG, ICO and a 180 px icon for phones.
+- **The password toggle's name follows its word,** "Show password" and
+  "Hide password", using the field's own label, and a line only screen
+  readers hear says what happened. It was a toggle named "Show password"
+  whatever it showed, which a voice user saying "click Hide" could not
+  reach (WCAG 2.5.3). It is no longer `aria-pressed`, since a toggle's name
+  must not change.
+- **The story's three cards are three across from 900 px wide, and one under
+  another below,** never two and then one on its own, which `auto-fit` gave
+  between about 600 and 900 px.
+- **Signed out, an address the app does not have says "Page not found",**
+  with the front page and Sign in. The app's own addresses still ask for
+  sign-in first (`lib/paths.ts`, which a test checks against `App.tsx`).
+  Signed in, an unknown address still opens the dashboard.
+- **The scroll reveal starts as soon as any of a part is on screen, and is
+  quicker:** the last part of a scene is in place 0.6 s after it is reached,
+  where it was 1.1 s after an eighth of it had passed the bottom of the
+  screen.
+
+**Three of its four suggestions:**
+
+- **Where a nudge is heard:** a line under the closing button, "nudgely
+  speaks from its page in your browser, so keep it open: in a tab on a
+  computer, or on screen on a phone." The web app has no push, so it speaks
+  only while its page runs, and a phone stops a page that is not on screen.
+- **Hear it:** a button at the end of step 3's title in the first screen's
+  demo, which speaks "Close the book. What do you remember?" in the
+  browser's own voice, as a nudge does. It is not offered where the browser
+  has no voice. A control may not sit inside a part hidden from screen
+  readers, so the rest of the drawing is hidden part by part, and the button
+  is no taller than the title, so the first screen is no taller.
+- **The sandbox's shared account on the sign-in page.** On the public
+  sandbox only, the sign-in page names `user-one@example.com`, the ordinary
+  seeded user, and a button fills in its address and password. Never the
+  administrator, who can see every account's address. It fills the form in
+  rather than signing in, so it is plain which account it is.
+
+**Not taken:** the demo's focus ring and text cursor stay, though the review
+said they make it look like a form. Three findings were not bugs: the 503 on
+a first visit is Render's free plan waking the service; the 401 from
+`/auth/me` is the app asking whether anyone is signed in; and the demo's
+figure had a caption all along, hidden on screen, which the review's tool
+did not read.
+
+These were chosen while building it, and the owner had not yet seen them:
+
+- the line on where a nudge is heard: its words, and its place under the
+  closing button rather than on the first screen, which has no room;
+- Hear it's place and words;
+- "Fill in the shared account", and filling in rather than signing in;
+- one card under another on a tablet, rather than three narrow ones;
+- the preview picture and the favicon.
+
+**Still open:** anyone signed in as the shared account can change its
+password in Settings, and a deploy does not reseed a database that has users
+(`SEED_ON_START=if-empty`), so the button would stop working until the
+database is replaced. The README's published details have the same problem
+today.
+
+No test case covers any of these; those are the owner's to write.
+
 ### The alarm wizard and the way home
 
 *Decided 2 December 2026, at the owner's request:*
@@ -563,8 +647,9 @@ under the parts that are. From the top:
 - **Then C's Running card and Up next,** always there, each folding to a
   bar; see "The dashboard's two cards". Until 22 December 2026 each showed
   only when there was something in it.
-- **Then E's group cards,** each tinted its group's colour. Each group is
-  already a tile of its own that folds; see "Each group a tile that folds".
+- **Then E's group cards,** each tinted its group's colour; see "The
+  dashboard: a cover for each group". From 22 to 23 December 2026 each
+  group was a tile of its own that folded.
 - **Inside a group, each alarm is one of C's cards:** its name, what it does,
   a bar drawing its pattern, and one quick action, **play**.
 
@@ -768,6 +853,150 @@ cards, and whether that still holds, is the owner's to settle.
 
 No test case covers folding a group; that is the owner's to write.
 
+**Replaced on 23 December 2026** by "The dashboard: a cover for each group",
+below. Folding goes with the tiles.
+
+### The dashboard: a cover for each group
+
+*Decided 23 December 2026, the owner's choice of two:* the dashboard shows
+each group as one of sample E's covers, tinted in the group's colour, with
+its name, how many alarms it has and how many are on, and on top the alarm
+in it that is playing or rings next. The cover opens the group's page. The
+folding tiles of the day before go, and dragging with them: an alarm moves
+by choosing where it goes from a list. The other choice was to keep the
+folding tiles and tint them.
+
+These were chosen while building it, and the owner had not yet seen them:
+
+- **The nine colours, in the order new groups take them:** the brand's
+  indigo, then sample E's amber, green, coral and slate, then sky, rose,
+  teal and olive. Once all nine are taken, a new group takes the one the
+  fewest groups have. The groups that already existed took them in turn,
+  in the order each person made them (migration 0016), and the seed's do
+  too.
+- **A cover is not drawn in the colour itself.** Its tint, and the ink of
+  its name, take the colour's hue at fixed lightnesses in OKLCH, so any
+  colour from the slider reads at over 6:1 and the counts at over 7:1.
+- **The colour is set from the group's ⋯ menu, Colour,** with the nine as
+  swatches, the hue slider, and the cover drawn as it will look. A new
+  group is not asked; it takes the next of the nine.
+- **The cover's alarm** is one that is playing, with "Running" and the ring
+  it waits for: "2 of 3 at 01:55 PM". Else the next to ring in the coming
+  day, as far as Up next reads ahead, with its time, and "next" if no
+  alarm anywhere rings sooner. Else the first alarm that is on, at its
+  time, and "No alarms yet" for an empty group. A second card shows behind
+  it when the group has two or more alarms. The rings come from Up next's
+  own request, so listing the groups works out none.
+- **The alarms in no group stay at the top, as tiles,** not in sample E's
+  dashed "Not in a group" cover: R-20 lists them "at the top level", and
+  the framework's spec for it checks that no group stands in for having
+  none. The covers sit under them, where the group tiles were.
+- **Move opens a list** of Not in a group and every group, each with its
+  colour, and the alarm's own place marked "where it is now" and not
+  offered. It replaces "Move to" each group and "Take out of its group" in
+  a tile's ⋯ menu, and each row on a group's page has it too.
+- **The group's page keeps its table,** and its heading takes the group's
+  colour. The owner's choice had the page show the alarms as C's cards,
+  which waits: the table carries A-05's switch and A-08's checkboxes,
+  which C's card of 17 December has no room for, and the framework's page
+  object reads it. Both are the owner's to change.
+- **A cover keeps the group row's ids,** on its header only, so the
+  framework's dashboard page finds a group, its link and its menu as
+  before, and an alarm's name on a cover never makes two groups match.
+- **"Running" on a cover is the Running card's indigo,** not sample E's
+  green, so running is one colour throughout the app.
+- **After a move the focus goes to where the alarm went:** the cover of
+  its new group on the dashboard, or the page's heading on a group's
+  page, since the button that opened the list leaves with the alarm.
+  Closed without a move, Move and Colour give the focus back to the
+  button that opened them. Delete, from the same menus, left it on the
+  page itself, until "Dialogs give the focus back", below.
+- **Colour opens on the swatch already chosen,** and the slider says its
+  hue in a word, so a colour from it reads "Your own red".
+
+Still open, and the owner's to settle:
+
+- **C's cards on the group's page,** and with them whether A-05's switch
+  and A-08's checkboxes stay.
+
+No test case covers the covers, their colours or Move; those are the
+owner's to write.
+
+### An outside review of the signed-in app
+
+*Decided 25 December 2026, the owner's picks from an outside review of the
+signed-in app.* It was made against the live site, which still ran the build
+from before PRs 53 to 57, so each point was checked against the code and a
+local build first.
+
+**Taken:**
+
+- **Play on each alarm on a group's page.** The covers had left the alarms
+  in a group with no play button anywhere, since only the alarms in no
+  group keep tiles. Each row of the group's table now starts with Play,
+  Stop while it plays.
+- **Opened from inside a group, an unfinished draft resumes in that
+  group.** Until then it kept the group it was started in, usually none,
+  wherever New alarm was pressed. It still resumes, as A-03 has it. The
+  dashboard's New alarm names no group, so there the draft keeps its own.
+- **Turn all on and Turn all off in each group's ⋯ menu on the
+  dashboard,** as the front page promises: "switch a group's alarms on or
+  off together". Until then it took Select and Enable selected on the
+  group's page. Chosen over a switch on each cover, and over rewording the
+  front page.
+
+These were chosen while building it, and the owner had not yet seen them:
+
+- **Each of the two is offered only when it would change something,** so
+  a group whose alarms are all on offers only Turn all off, and an empty
+  group neither. They come first in the menu, above Rename.
+- **Only the alarms that change are sent,** a hundred at a time, the most
+  `/alarms/bulk-enable` takes, and the message says "Every alarm in
+  "Work" is on." Turning on skips the overlap check, as turning one alarm
+  on does (`docs/decisions/0004`).
+- **A row's Play says its word,** "Play" or "Stop", beside the icon, and
+  is the row's one filled button. A tile's play button is the icon alone.
+
+**Confirmed and not taken, for now:**
+
+- Cancel asks "Discard your changes?" after a weekday is unticked and
+  ticked again, though nothing changed: the day goes to the end of the
+  list, and the form is compared as text.
+- The notifications switch in Settings has no label beside it, only "On"
+  or "Off" inside it, and its name flips between "Turn notifications on"
+  and "Turn notifications off". Showing "Off", it is named "Turn
+  notifications on", so a voice user saying "click Off" cannot reach it
+  (WCAG 2.5.3).
+- Send a test notification says nothing on the page afterwards, and it
+  fires while the switch is off, when alarms would not.
+- Deletes and signing out show as failed in the browser's network panel
+  (`net::ERR_ABORTED`) though the server did the work, because the web app
+  never reads an empty (204) answer. Reading it is one line.
+- On a 1280 by 800 screen, the browser's own bars push the wizard's Back,
+  Next and Cancel below the fold.
+
+**Suggested and not taken:** renaming Configuration to Sequences or
+Routines; a tooltip on the play button, and 44 px play buttons on touch
+screens; and a running sequence's step and countdown on the Configuration
+page, which the dashboard's Running card already shows.
+
+**Not bugs, or left as they are:**
+
+- The ⋯ menu's delay of over 200 ms did not reproduce: the menu is on the
+  page 6 ms after the press.
+- The 401 on the front page is the app asking whether anyone is signed in,
+  as the review of 23 December found. The ResizeObserver warning comes from
+  the front page's snapping, left alone after the flicker.
+- The Ctrl K badge is already hidden on touch screens; the review's 390 by
+  844 was a narrow desktop window, which has a keyboard.
+- The "Drag an alarm onto a group" hints go with dragging, in PR 57, and
+  the line on how a nudge reaches you came with PR 55. Neither was live.
+- No generated voice: it is a paid-tier feature, and the speech service is
+  not deployed.
+
+No test case covers Play on a group's page, Turn all on or off, or the
+draft's group; those are the owner's to write.
+
 ### No two alarms ring at once, and the wizard shows where they would
 
 *Decided 23 December 2026, by the owner:* R-08 stays as it is. Two alarms
@@ -843,9 +1072,9 @@ account has one.
 These were chosen while building it, and the owner had not yet seen them:
 
 - **With no next item, the one before takes the focus.** With neither, it
-  goes to the list's own button: the group's ⋯ button after a group's last
-  alarm, New group after the last group or the last alarm in no group, and
-  New alarm after the last alarm on a group's page.
+  goes to the list's own button: New group after the last group or the
+  last alarm in no group, and New alarm after the last alarm on a group's
+  page.
 - **A dialog opened from a ⋯ menu goes back to that ⋯ button,** since the
   menu has gone, and **one opened from a plain button, or by Ctrl K, to what
   had the focus,** as the browser's own dialog element does.
@@ -1273,10 +1502,12 @@ server.
 
 **A dialog with no Dialog.Trigger leaves the focus on the page when it
 closes,** because a modal Radix dialog gives it back only to its trigger.
-Only Delete account opens through one, so every other dialog goes through
-`useFocusOnClose` (`src/web/src/hooks/useFocusOnClose.ts`), as ConfirmDialog,
-NameDialog and the search do. With no answer the focus goes back to what had
-it, which is right for a plain button. A dialog opened from a ⋯ menu must
+Only Delete account opens through one, so every other dialog gives it back
+itself. ConfirmDialog, NameDialog and the search go through `useFocusOnClose`
+(`src/web/src/hooks/useFocusOnClose.ts`), where with no answer the focus goes
+back to what had it, which is right for a plain button. MoveDialog and
+GroupColorDialog, built alongside it, do the same in their own code, and with
+no answer leave the focus on the page. A dialog opened from a ⋯ menu must
 answer with that ⋯ button, since the menu item has gone by then.
 
 **A wall-clock time becomes an instant only through the recurrence engine** —

@@ -28,8 +28,10 @@ export function useReveal(): (page: HTMLElement | null) => (() => void) | undefi
           observer.unobserve(entry.target);
         }
       },
-      // Just before it is fully in view, so it is moving as the eye arrives.
-      { rootMargin: '0px 0px -8% 0px', threshold: 0.12 },
+      // As soon as any of it is on screen. It waited for an eighth of it to
+      // pass the bottom 8% of the screen, and someone scrolling briskly saw
+      // it faint or blank until then (23 December 2026).
+      { threshold: 0 },
     );
     for (const target of page.querySelectorAll('[data-reveal]')) observer.observe(target);
 

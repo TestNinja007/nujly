@@ -1,12 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
-import { api } from '../api/client';
-
-interface Health {
-  status: string;
-  version: string;
-  demoMode: boolean;
-  testSupport: boolean;
-}
+import { useServerFlags } from '../hooks/useServerFlags';
 
 /**
  * Shown only when the server reports DEMO_MODE=1, which the public deployment
@@ -14,15 +6,9 @@ interface Health {
  * framework running locally never has to account for it.
  */
 export function DemoBanner() {
-  const health = useQuery({
-    queryKey: ['health'],
-    queryFn: () => api.get<Health>('/health'),
-    // The deployment does not change underneath a session.
-    staleTime: Number.POSITIVE_INFINITY,
-    retry: false,
-  });
-
-  if (!health.data?.demoMode) return null;
+  // The server writes it into the page too, so it is there from the first
+  // frame rather than pushing everything down when /health answers.
+  if (!useServerFlags().demoMode) return null;
 
   return (
     <div className="demo-banner" role="note" data-testid="demo-banner">

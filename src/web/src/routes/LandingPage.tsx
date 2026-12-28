@@ -1,12 +1,11 @@
-import { useQuery } from '@tanstack/react-query';
 import { useCallback } from 'react';
 import { Link } from 'react-router-dom';
-import { api } from '../api/client';
 import { GroupDeck, type DeckGroup } from '../components/GroupDeck';
 import { LandingDemo } from '../components/LandingDemo';
 import { Logo } from '../components/Logo';
 import { useReveal } from '../hooks/useReveal';
 import { useSceneSnap } from '../hooks/useSceneSnap';
+import { useServerFlags } from '../hooks/useServerFlags';
 import { EverywhereArt, SpeechArt, SwitchingArt } from '../components/Illustrations';
 
 const REPO_URL = 'https://github.com/TestNinja007/nujly';
@@ -103,12 +102,13 @@ const INTERVAL_EXAMPLES = [
 export function LandingPage() {
   // The API refuses to register anyone when REGISTRATION_OPEN is off, so the
   // call to action has to ask first. Sending someone to a sign-up form that
-  // answers 404 is worse than not offering one.
-  const health = useQuery({
-    queryKey: ['health'],
-    queryFn: () => api.get<{ registrationOpen: boolean }>('/health'),
-  });
-  const canRegister = health.data?.registrationOpen ?? false;
+  // answers 404 is worse than not offering one. The page knows from its first
+  // frame (useServerFlags); until 23 December 2026 it said "Sign-ups are
+  // closed" until /health answered. While nothing has said, under Vite's own
+  // server, it offers neither.
+  const { registrationOpen } = useServerFlags();
+  const canRegister = registrationOpen === true;
+  const known = registrationOpen !== undefined;
 
   /*
    * A scene at a time: on a computer the page rests on one scene at a time,
@@ -190,32 +190,32 @@ export function LandingPage() {
           </p>
 
           <div className="landing-cta">
-            {canRegister ? (
-              <Link
-                className="button button-primary landing-button-join"
-                to="/register"
-                data-testid="landing-register-link"
-              >
-                Start your first routine
-              </Link>
+            {!known ? null : canRegister ? (
+              <>
+                <Link
+                  className="button button-primary landing-button-join"
+                  to="/register"
+                  data-testid="landing-register-link"
+                >
+                  Start your first routine
+                </Link>
+                <p className="landing-cta-note" data-testid="landing-cta-note">
+                  …and we&rsquo;ll nudge you in the right direction.
+                </p>
+              </>
             ) : (
-              <Link
-                className="button button-primary landing-button-join"
-                to="/login"
-                data-testid="landing-login-link"
-              >
-                Sign in
-              </Link>
-            )}
-
-            {canRegister ? (
-              <p className="landing-cta-note" data-testid="landing-cta-note">
-                …and we&rsquo;ll nudge you in the right direction.
-              </p>
-            ) : (
-              <p className="landing-cta-note" data-testid="landing-registration-closed">
-                Sign-ups are closed on this instance.
-              </p>
+              <>
+                <Link
+                  className="button button-primary landing-button-join"
+                  to="/login"
+                  data-testid="landing-login-link"
+                >
+                  Sign in
+                </Link>
+                <p className="landing-cta-note" data-testid="landing-registration-closed">
+                  Sign-ups are closed on this instance.
+                </p>
+              </>
             )}
           </div>
         </div>
@@ -415,7 +415,7 @@ export function LandingPage() {
             seconds.
           </p>
           <div className="landing-cta" data-reveal="2">
-            {canRegister ? (
+            {!known ? null : canRegister ? (
               <Link
                 className="button button-primary landing-button-join"
                 to="/register"
@@ -433,6 +433,15 @@ export function LandingPage() {
               </Link>
             )}
           </div>
+          {/*
+            Where a nudge is heard, said plainly before anyone signs up: an
+            outside review found the page never said (23 December 2026). The
+            web app has no push, so it speaks only while its page runs.
+          */}
+          <p className="landing-where" data-reveal="3" data-testid="landing-where-note">
+            nudgely speaks from its page in your browser, so keep it open: in a
+            tab on a computer, or on screen on a phone.
+          </p>
         </section>
 
         <footer className="landing-footer">

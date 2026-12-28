@@ -13,12 +13,14 @@ import { AlarmsPage } from './routes/AlarmsPage';
 import { FoldersPage } from './routes/FoldersPage';
 import { LandingPage } from './routes/LandingPage';
 import { LoginPage } from './routes/LoginPage';
+import { NotFoundPage } from './routes/NotFoundPage';
 import { SettingsPage } from './routes/SettingsPage';
 import { ForgotPasswordPage } from './routes/ForgotPasswordPage';
 import { RegisterPage } from './routes/RegisterPage';
 import { ResetPasswordPage } from './routes/ResetPasswordPage';
 import { VerifyPage } from './routes/VerifyPage';
 import { WizardPage } from './routes/WizardPage';
+import { needsSignIn } from './lib/paths';
 
 function useSession() {
   return useQuery({
@@ -94,13 +96,24 @@ export function App() {
       );
     }
 
-    return location.pathname === '/login' ? (
+    if (location.pathname === '/login') {
+      return (
+        <>
+          <DemoBanner />
+          <LoginPage />
+        </>
+      );
+    }
+
+    // One of the app's own pages asks for sign-in; any other address says
+    // it is not here, rather than asking for sign-in to see nothing.
+    return needsSignIn(location.pathname) ? (
+      <Navigate to="/login" replace />
+    ) : (
       <>
         <DemoBanner />
-        <LoginPage />
+        <NotFoundPage />
       </>
-    ) : (
-      <Navigate to="/login" replace />
     );
   }
 

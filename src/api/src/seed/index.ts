@@ -4,6 +4,7 @@ import { resetLoginAttempts } from '../auth/rateLimit.js';
 import { config } from '../config.js';
 import { withTransaction } from '../db/pool.js';
 import { clearCapturedMessages } from '../mail/mailer.js';
+import { nextGroupColor } from '../domain/groupColors.js';
 import { SEED_ALARMS, SEED_FOLDERS } from './fixtures.js';
 import { SEED_USERS, SEED_USER_ROLES } from './users.js';
 
@@ -70,13 +71,26 @@ export async function seed(profile: SeedProfile = 'demo'): Promise<void> {
     // each one was.
     const folderUserIdByKey = new Map<string, string | undefined>();
 
+    // Each person's groups take the nine colours in turn, as new groups do.
+    const colorsByUserKey = new Map<string, string[]>();
+
     for (const folder of SEED_FOLDERS) {
       folderIdByKey.set(folder.externalKey, folder.id);
       folderUserIdByKey.set(folder.externalKey, userIdByKey.get(folder.userKey));
+      const used = colorsByUserKey.get(folder.userKey) ?? [];
+      const color = nextGroupColor(used);
+      colorsByUserKey.set(folder.userKey, [...used, color]);
       await client.query(
-        `INSERT INTO folders (id, external_key, user_id, name, created_at, updated_at)
-         VALUES ($1, $2, $3, $4, $5, $5)`,
-        [folder.id, folder.externalKey, userIdByKey.get(folder.userKey), folder.name, createdAt],
+        `INSERT INTO folders (id, external_key, user_id, name, color, created_at, updated_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $6)`,
+        [
+          folder.id,
+          folder.externalKey,
+          userIdByKey.get(folder.userKey),
+          folder.name,
+          color,
+          createdAt,
+        ],
       );
     }
 

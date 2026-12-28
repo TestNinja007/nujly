@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <!-- The logo's bell (src/web/src/components/Logo.tsx), white on the indigo, so it shows on a light tab bar and a dark one. -->
+  <rect width="48" height="48" rx="11" fill="#4338ca"/>
+  <g transform="translate(6 3.3) scale(0.8)" fill="none" stroke="#ffffff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M18 34V22a9 9 0 0 1 18 0v12l3 4H15l3-4Z"/>
+    <path d="M23 40a4 4 0 0 0 8 0"/>
+    <path d="M11 20a9 9 0 0 1 2.6-5.6" opacity="0.55"/>
+    <path d="M6 17a15 15 0 0 1 4.2-9.2" opacity="0.3"/>
+  </g>
+</svg>

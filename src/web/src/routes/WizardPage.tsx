@@ -304,9 +304,17 @@ export function WizardPage({ mode }: { mode: 'create' | 'edit' }) {
     } else {
       const saved = draft.data?.draft;
       if (saved && typeof saved.payload === 'object') {
+        /*
+         * Opened from inside a group, the draft resumes in that group rather
+         * than the one it was started in (the owner's choice, 25 December
+         * 2026). The dashboard's New alarm names no group, so there the
+         * draft keeps its own.
+         */
+        const cameFrom = folderValue(params.folderId);
         setForm({
-          ...emptyForm(folderValue(params.folderId)),
+          ...emptyForm(cameFrom),
           ...(saved.payload as Partial<WizardForm>),
+          ...(cameFrom ? { folderId: cameFrom } : {}),
         });
         setStep(saved.step);
       }

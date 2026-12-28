@@ -1,6 +1,11 @@
 import { existsSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import Fastify, { type FastifyInstance, type FastifyPluginCallback } from 'fastify';
+import Fastify, {
+  type FastifyInstance,
+  type FastifyPluginCallback,
+  type FastifyReply,
+} from 'fastify';
 import cookie from '@fastify/cookie';
 import fastifyStatic from '@fastify/static';
 import swagger from '@fastify/swagger';
@@ -12,6 +17,7 @@ import * as fastifyMetrics from 'fastify-metrics';
 import { config } from './config.js';
 import { buildErrorBody, registerErrorHandler } from './http/errorHandler.js';
 import { registerRequestId } from './http/requestId.js';
+import { pageBoot, withBoot } from './http/webPage.js';
 import { adminRoutes } from './routes/admin.js';
 import { alarmRoutes } from './routes/alarms.js';
 import { authRoutes } from './routes/auth.js';
@@ -155,6 +161,23 @@ export async function buildServer(): Promise<FastifyInstance> {
     await app.register(fastifyStatic, { root: config.webDistDir, prefix: '/' });
   }
 
+  // The page itself never comes straight from disk: what its first frame
+  // needs to know is written into it on the way out (http/webPage.ts). It is
+  // read afresh each time, so a rebuilt web app is served without a restart.
+  const sendPage = async (reply: FastifyReply): Promise<FastifyReply> => {
+    const html = await readFile(webIndexPath(), 'utf8');
+    return reply
+      .type('text/html; charset=utf-8')
+      .header('cache-control', 'no-cache')
+      .send(withBoot(html, pageBoot()));
+  };
+  if (hasWebBuild) {
+    // Named routes win over the static plugin's wildcard.
+    for (const url of ['/', '/index.html']) {
+      app.get(url, { schema: { hide: true } }, (_request, reply) => sendPage(reply));
+    }
+  }
+
   // A single 404 handler: API paths always get the error envelope, while
   // unknown non-API paths fall through to the SPA so client-side routing works.
   app.setNotFoundHandler((request, reply) => {
@@ -164,7 +187,7 @@ export async function buildServer(): Promise<FastifyInstance> {
         .send(buildErrorBody('not_found', 'Resource not found.', request.requestId));
       return;
     }
-    reply.sendFile('index.html', config.webDistDir);
+    return sendPage(reply);
   });
 
   return app;
