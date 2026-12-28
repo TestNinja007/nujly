@@ -1135,9 +1135,32 @@ database it never becomes healthy and requests simply hang. Its replacement,
 *Decided 1 November 2026:* replace it with another free Render database rather
 than pay or move providers - accepting that it will expire again roughly 30 days
 after creation. When the site goes down with requests hanging rather than
-erroring, check the database's status in the Render dashboard first. Recovery
-is: new free database (same region; Render will not reuse an expired database's name, so the name changes and `render.yaml` must change with it — currently `nudgely-db`, created 2 December 2026; call the next one `nudgely-db-2`), point `DATABASE_URL` at it,
-deploy manually; boot recreates the schema and the demo seed.
+erroring, check the database's status in the Render dashboard first. The current
+one is `nudgely-db`, created 2 December 2026, so it expires around 1 January
+2027.
+
+**To replace it, in this order.** Nothing is carried over: every account and
+alarm on the site goes with the old database. Doing it before the old one
+expires picks the moment, and the site is down only from step 1 to step 3.
+
+1. Delete the old database, at the bottom of its **Info** page. The free plan
+   allows one active database in a workspace, so the new one cannot be made
+   beside it.
+2. **+ New → Postgres**, on the free plan, in the service's own region. It needs
+   a new name, because Render will not reuse an expired database's: the next is
+   `nudgely-db-2`, with `nudgely_db_2` as its database and `nudgely_db_2_user`
+   as its user. Those two cannot be changed later.
+3. On the service's **Environment** page, set `DATABASE_URL` to the new
+   database's internal URL and choose **Save and deploy**. Boot recreates the
+   schema and the demo seed.
+4. Sign up again with the owner's address, and demote the seeded administrator;
+   see "The owner's account".
+5. Only then change `render.yaml` to match: the name in two places,
+   `databaseName` and `user`. Render reads that file on every push to `main`
+   that changes it, deploys, and overwrites settings that differ from it. So a
+   name with no database behind it could take the site down.
+
+The order was checked against Render's documentation on 28 December 2026.
 
 **Production runs in the container.** The Render service builds the
 Dockerfile's `api` image, which is the image CI's `container` job builds and
