@@ -16,9 +16,10 @@ export type FocusTarget = HTMLElement | null | undefined;
  * with it, so those need an answer.
  *
  * Both are kept as they stood when the dialog opened: by the time it has
- * closed, the page has let go of what it was opened for. Call `opened` from
- * Dialog.Content's onOpenAutoFocus and `closed` from its onCloseAutoFocus,
- * with whatever the answer takes.
+ * closed, the page has let go of what it was opened for. A list the answer
+ * reads is as old, and can hold items that have gone since (nextOrPrevious).
+ * Call `opened` from Dialog.Content's onOpenAutoFocus and `closed` from its
+ * onCloseAutoFocus, with whatever the answer takes.
  */
 export function useFocusOnClose<Args extends unknown[] = []>(
   focusOnClose?: (...args: Args) => FocusTarget,

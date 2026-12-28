@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from 'react';
+import { useRef, useState, type CSSProperties } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router-dom';
 import { ApiError, api } from '../api/client';
@@ -69,6 +69,8 @@ export function AlarmsPage() {
   /** The alarm whose list of places to move to is open. */
   const [moveFor, setMoveFor] = useState<Alarm | undefined>();
   const [uiStateLoaded, setUiStateLoaded] = useState(false);
+  /** The alarms deleted from here. The list holds each until it is read again. */
+  const deletedIds = useRef(new Set<string>());
 
   const debouncedSearch = useDebouncedValue(search);
 
@@ -197,6 +199,7 @@ export function AlarmsPage() {
   const deleteAlarm = useMutation({
     mutationFn: (alarm: Alarm) => api.delete<void>(`/alarms/${alarm.id}`),
     onSuccess: async (_result, alarm) => {
+      deletedIds.current.add(alarm.id);
       setPendingDelete(undefined);
       await queryClient.invalidateQueries({ queryKey: ['alarms', folderId] });
       await queryClient.invalidateQueries({ queryKey: ['conflicts'] });
@@ -516,8 +519,10 @@ export function AlarmsPage() {
         focusOnClose={(deleted) => {
           if (!pendingDelete) return undefined;
           if (!deleted) return rowDeleteButton(pendingDelete.id);
-          const nearest = nextOrPrevious(rows, pendingDelete.id);
-          return nearest ? rowDeleteButton(nearest.id) : newAlarmLink();
+          return (
+            nextOrPrevious(rows, pendingDelete.id, deletedIds.current, rowDeleteButton) ??
+            newAlarmLink()
+          );
         }}
         testId="alarm-delete-dialog"
       />
