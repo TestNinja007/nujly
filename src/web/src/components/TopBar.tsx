@@ -122,7 +122,7 @@ export function TopBar({ session }: { session: Session }) {
               Dashboard
             </NavLink>
             <NavLink className="button" to="/sequences" data-testid="sequences-link">
-              Configuration
+              Sequences
             </NavLink>
             <NavLink className="button" to="/settings" data-testid="settings-link">
               Settings
@@ -171,7 +171,7 @@ export function TopBar({ session }: { session: Session }) {
             <span className="bottom-nav-icon">
               <SequencesIcon />
             </span>
-            Configuration
+            Sequences
           </NavLink>
           <Link
             className="bottom-nav-item bottom-nav-new"

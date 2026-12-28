@@ -213,7 +213,7 @@ meant to work, not only of what the front page says:*
    speaks, and the person sets how it **starts** (at a time, or now), how it
    **repeats** and how it **ends**. The trigger matters: the after-lunch
    routine starts when the meal ends, which is what Now and a sequence's
-   Activate are for.
+   Start are for.
 
 Planned, not built: starting one by voice ("done eating") through an AI
 assistant, and a short animation on the front page. The examples and the
@@ -1087,6 +1087,37 @@ These were chosen while building it, and the owner had not yet seen them:
   itself, as after any link.
 
 No test case covers it; that is the owner's to write.
+
+### Start, and the Sequences page
+
+*Decided 28 December 2026, by the owner:*
+
+- **The button that runs something says Start,** beside Stop, wherever it is:
+  the Running card, the tiles, a group's page and the sequences. Until then it
+  was Play for an alarm and Activate for a sequence, while the search already
+  said Start. The message follows: "Squats" started.
+- **The Configuration tab is Sequences,** and so is the page's title. The
+  owner's first idea was Templates, but the template cards showed only until
+  the first sequence was made, and after that the page lists one's own.
+- **The template cards stay on the page for good,** below one's own sequences,
+  under the heading Templates. Until then the only way back to them was to
+  delete every sequence. Their button says **Use template**, in place of "Use
+  this". Select, the owner's first idea, already names the tick boxes on a
+  group's page.
+
+These were chosen while building it, and the owner had not yet seen them:
+
+- **Only what a person reads changed.** The API keeps `/alarms/{id}/play` and
+  `/sequences/{id}/activate`, and the test ids keep `play` and `activate`. So
+  the older sections of this file, which say Play, Activate and Configuration,
+  still name the code correctly, but not the screen.
+- **In Earlier, a ring that came from Start says "ran",** where it said
+  "played". "Started" would be wrong: the time on the row is the latest
+  ring's, and an alarm may have rung several times since it was started.
+- **Starting an alarm that is running is refused with "That alarm is already
+  running.",** as a sequence is.
+
+No test case covers these; those are the owner's to write.
 
 ## Deployment
 

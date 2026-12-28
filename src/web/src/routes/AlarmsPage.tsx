@@ -561,9 +561,9 @@ interface RowPlayProps {
 }
 
 /**
- * Play, an alarm's one quick action, as a tile's play button is on the
+ * Start, an alarm's one quick action, as a tile's button is on the
  * dashboard, here with its word: it starts the alarm as if now were its start
- * time, and is Stop while it plays. The alarms in a group lost their tiles
+ * time, and is Stop while it runs. The alarms in a group lost their tiles
  * when the dashboard gave each group a cover, so their page carries it
  * (decided 25 December 2026).
  */
@@ -572,7 +572,7 @@ function RowPlay({ alarm, playing, starting, onPlay, onStop }: RowPlayProps) {
     <button
       type="button"
       className={`button row-play-button${playing ? '' : ' button-primary'}`}
-      aria-label={`${playing ? 'Stop' : 'Play'} ${alarm.name}`}
+      aria-label={`${playing ? 'Stop' : 'Start'} ${alarm.name}`}
       // Not disabled while it goes: a disabled button loses the focus.
       aria-disabled={starting || undefined}
       data-playing={playing || undefined}
@@ -584,7 +584,7 @@ function RowPlay({ alarm, playing, starting, onPlay, onStop }: RowPlayProps) {
       data-testid={playing ? 'alarm-stop-button' : 'alarm-play-button'}
     >
       {playing ? <StopIcon size={12} /> : <PlayIcon size={12} />}
-      {playing ? 'Stop' : 'Play'}
+      {playing ? 'Stop' : 'Start'}
     </button>
   );
 }

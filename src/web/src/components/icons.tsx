@@ -107,7 +107,7 @@ export function HomeIcon({ size = 22, className }: IconProps) {
   );
 }
 
-/** Configuration, where sequences are made: a list with a play mark. */
+/** Sequences, where they are made: a list with a play mark. */
 export function SequencesIcon({ size = 22, className }: IconProps) {
   return (
     <svg {...frame(size, className)} {...line}>
