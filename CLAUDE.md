@@ -1533,13 +1533,12 @@ server.
 
 **A dialog with no Dialog.Trigger leaves the focus on the page when it
 closes,** because a modal Radix dialog gives it back only to its trigger.
-Only Delete account opens through one, so every other dialog gives it back
-itself. ConfirmDialog, NameDialog and the search go through `useFocusOnClose`
-(`src/web/src/hooks/useFocusOnClose.ts`), where with no answer the focus goes
-back to what had it, which is right for a plain button. MoveDialog and
-GroupColorDialog, built alongside it, do the same in their own code, and with
-no answer leave the focus on the page. A dialog opened from a ⋯ menu must
-answer with that ⋯ button, since the menu item has gone by then.
+Only Delete account opens through one, so every other dialog goes through
+`useFocusOnClose` (`src/web/src/hooks/useFocusOnClose.ts`), as ConfirmDialog,
+NameDialog, MoveDialog, GroupColorDialog and the search do. With no answer the
+focus goes back to what had it, which is right for a plain button. A dialog
+opened from a ⋯ menu must answer with that ⋯ button, since the menu item has
+gone by then.
 
 **A wall-clock time becomes an instant only through the recurrence engine** —
 `resolverFor` in `src/api/src/recurrence/engine.ts`, which applies R-06 and

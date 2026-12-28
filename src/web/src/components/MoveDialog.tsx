@@ -1,6 +1,7 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import { useRef, type CSSProperties } from 'react';
 import type { Alarm, Folder } from '../api/types';
+import { useFocusOnClose, type FocusTarget } from '../hooks/useFocusOnClose';
 
 interface MoveDialogProps {
   /** The alarm to move. The dialog is open while there is one. */
@@ -11,13 +12,13 @@ interface MoveDialogProps {
   onMove: (folderId: string | null) => void;
   /**
    * Where the focus goes when the dialog closes: `movedTo` is where the
-   * alarm went, or undefined when nothing was chosen. Radix would give it to
-   * a Dialog.Trigger, and the list is opened from a menu or a row instead,
-   * so without an answer the focus is left on the page itself. The button
-   * that opened it usually goes with a moved alarm, which is why a move
-   * needs an answer of its own.
+   * alarm went, or undefined when nothing was chosen. With no answer it goes
+   * back to what had it before the dialog opened, if that is still on the
+   * page (useFocusOnClose), which a menu item never is. The button that
+   * opened it usually goes with a moved alarm, which is why a move needs an
+   * answer of its own.
    */
-  focusOnClose?: (alarm: Alarm, movedTo: string | null | undefined) => HTMLElement | null | undefined;
+  focusOnClose?: (alarm: Alarm, movedTo: string | null | undefined) => FocusTarget;
   busy?: boolean;
 }
 
@@ -42,6 +43,7 @@ export function MoveDialog({
   const openedFor = useRef<Alarm | undefined>(undefined);
   /** Where the alarm was sent, once a place is chosen, until the dialog has closed. */
   const sentTo = useRef<{ folderId: string | null } | undefined>(undefined);
+  const returnFocus = useFocusOnClose(focusOnClose);
   const places = [
     { id: null, name: 'Not in a group', color: undefined },
     ...groups.map((group) => ({ id: group.id, name: group.name, color: group.color })),
@@ -57,16 +59,14 @@ export function MoveDialog({
           data-testid="alarm-move-dialog"
           onOpenAutoFocus={() => {
             openedFor.current = alarm;
+            returnFocus.opened();
           }}
           onCloseAutoFocus={(event) => {
             const opened = openedFor.current;
             const sent = sentTo.current;
             openedFor.current = undefined;
             sentTo.current = undefined;
-            const target = opened ? focusOnClose?.(opened, sent?.folderId) : undefined;
-            if (!target) return;
-            event.preventDefault();
-            target.focus();
+            if (opened) returnFocus.closed(event, opened, sent?.folderId);
           }}
         >
           <Dialog.Title className="dialog-title">
