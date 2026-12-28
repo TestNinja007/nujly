@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { ApiError, api } from '../api/client';
@@ -65,6 +65,8 @@ export function FoldersPage({ userId }: { userId: string }) {
   const [pendingAlarmDelete, setPendingAlarmDelete] = useState<Alarm | undefined>();
   /** The alarm whose list of places to move to is open. */
   const [moveFor, setMoveFor] = useState<Alarm | undefined>();
+  /** The alarms and groups deleted from here. Their lists hold each until read again. */
+  const deletedIds = useRef(new Set<string>());
 
   const folders = useQuery(folderList);
 
@@ -136,6 +138,7 @@ export function FoldersPage({ userId }: { userId: string }) {
     // R-10: the confirmation flag is part of the request, not a UI-only concept.
     mutationFn: (folder: Folder) => api.delete<void>(`/folders/${folder.id}?confirm=true`),
     onSuccess: async (_result, folder) => {
+      deletedIds.current.add(folder.id);
       setPendingDelete(undefined);
       await queryClient.invalidateQueries({ queryKey: ['folders'] });
       await queryClient.invalidateQueries({ queryKey: ['alarms'] });
@@ -193,6 +196,7 @@ export function FoldersPage({ userId }: { userId: string }) {
   const deleteAlarm = useMutation({
     mutationFn: (alarm: Alarm) => api.delete<void>(`/alarms/${alarm.id}`),
     onSuccess: (_result, alarm) => {
+      deletedIds.current.add(alarm.id);
       setPendingAlarmDelete(undefined);
       toast.push('success', `"${alarm.name}" deleted.`);
     },
@@ -508,8 +512,10 @@ export function FoldersPage({ userId }: { userId: string }) {
         focusOnClose={(deleted) => {
           if (!pendingDelete) return undefined;
           if (!deleted) return groupMenuButton(pendingDelete.id);
-          const nearest = nextOrPrevious(groups, pendingDelete.id);
-          return nearest ? groupMenuButton(nearest.id) : newGroupButton();
+          return (
+            nextOrPrevious(groups, pendingDelete.id, deletedIds.current, groupMenuButton) ??
+            newGroupButton()
+          );
         }}
         testId="folder-delete-dialog"
       />
@@ -534,8 +540,10 @@ export function FoldersPage({ userId }: { userId: string }) {
           const alarm = pendingAlarmDelete;
           if (!alarm) return undefined;
           if (!deleted) return tileMenuButton(alarm.id);
-          const nearest = nextOrPrevious(looseAlarms, alarm.id);
-          return nearest ? tileMenuButton(nearest.id) : newGroupButton();
+          return (
+            nextOrPrevious(looseAlarms, alarm.id, deletedIds.current, tileMenuButton) ??
+            newGroupButton()
+          );
         }}
         testId="alarm-tile-delete-dialog"
       />
