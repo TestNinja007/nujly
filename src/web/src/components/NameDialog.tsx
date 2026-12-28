@@ -1,5 +1,6 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import type { FormEvent, ReactNode } from 'react';
+import { useFocusOnClose, type FocusTarget } from '../hooks/useFocusOnClose';
 
 interface NameDialogProps {
   open: boolean;
@@ -14,6 +15,12 @@ interface NameDialogProps {
   busy?: boolean;
   error?: string;
   maxLength?: number;
+  /**
+   * Where the focus goes once it has closed, whether a name was saved or not.
+   * With no answer it goes back to what had it before the dialog opened, if
+   * that is still on the page (useFocusOnClose).
+   */
+  focusOnClose?: () => FocusTarget;
   testId: string;
 }
 
@@ -23,7 +30,9 @@ interface NameDialogProps {
  * A form rather than a pair of buttons, so Enter submits — a one-field dialog
  * that makes you reach for the mouse is slower than the inline field it
  * replaced. Radix brings the focus trap, the Escape key and the aria wiring,
- * and focuses the input first because it is the first thing focusable.
+ * and focuses the input first because it is the first thing focusable. Giving
+ * the focus back is not among them, since nothing opens this through a
+ * Dialog.Trigger: useFocusOnClose does that.
  */
 export function NameDialog({
   open,
@@ -38,9 +47,11 @@ export function NameDialog({
   busy = false,
   error,
   maxLength = 60,
+  focusOnClose,
   testId,
 }: NameDialogProps) {
   const inputId = `${testId}-input`;
+  const returnFocus = useFocusOnClose(focusOnClose);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -51,7 +62,13 @@ export function NameDialog({
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className="dialog-overlay" />
-        <Dialog.Content className="dialog-content" aria-modal="true" data-testid={testId}>
+        <Dialog.Content
+          className="dialog-content"
+          aria-modal="true"
+          data-testid={testId}
+          onOpenAutoFocus={returnFocus.opened}
+          onCloseAutoFocus={returnFocus.closed}
+        >
           <Dialog.Title className="dialog-title" data-testid={`${testId}-title`}>
             {title}
           </Dialog.Title>

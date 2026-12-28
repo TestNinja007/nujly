@@ -19,6 +19,7 @@ import { BOARD_KEY, useMoveAlarm } from '../hooks/useMoveAlarm';
 import { useNow } from '../hooks/useNow';
 import { isPlaying } from '../lib/alarmRun';
 import { coverTop, soonestRing } from '../lib/covers';
+import { nextOrPrevious } from '../lib/nextOrPrevious';
 
 /**
  * Every alarm, a page at a time. The list endpoint stops at 100 a page, and
@@ -34,6 +35,22 @@ async function fetchEveryAlarm(): Promise<Alarm[]> {
   }
   return items;
 }
+
+/** A group's ⋯ button, where the dialogs opened from its menu give the focus back. */
+const groupMenuButton = (folderId: string) =>
+  document.querySelector<HTMLElement>(
+    `[data-testid="folder-row"][data-folder-id="${folderId}"] [data-testid="folder-actions-button"]`,
+  );
+
+/** An alarm tile's ⋯ button, likewise. */
+const tileMenuButton = (alarmId: string) =>
+  document.querySelector<HTMLElement>(
+    `[data-alarm-id="${alarmId}"] [data-testid="alarm-tile-actions-button"]`,
+  );
+
+/** New group, where the focus goes after a delete when nothing nearer is left. */
+const newGroupButton = () =>
+  document.querySelector<HTMLElement>('[data-testid="folder-create-open-button"]');
 
 export function FoldersPage({ userId }: { userId: string }) {
   const queryClient = useQueryClient();
@@ -449,6 +466,7 @@ export function FoldersPage({ userId }: { userId: string }) {
         submitLabel="Save name"
         busy={renameFolder.isPending}
         error={renameNameError}
+        focusOnClose={() => renaming && groupMenuButton(renaming.id)}
         testId="folder-rename-dialog"
       />
 
@@ -485,6 +503,14 @@ export function FoldersPage({ userId }: { userId: string }) {
         onConfirm={() => {
           if (pendingDelete) deleteFolder.mutate(pendingDelete);
         }}
+        // Backing out goes back to the group's ⋯ button. A deleted group takes
+        // it along, so the next group's has it, or the one before's.
+        focusOnClose={(deleted) => {
+          if (!pendingDelete) return undefined;
+          if (!deleted) return groupMenuButton(pendingDelete.id);
+          const nearest = nextOrPrevious(groups, pendingDelete.id);
+          return nearest ? groupMenuButton(nearest.id) : newGroupButton();
+        }}
         testId="folder-delete-dialog"
       />
 
@@ -501,6 +527,15 @@ export function FoldersPage({ userId }: { userId: string }) {
         busy={deleteAlarm.isPending}
         onConfirm={() => {
           if (pendingAlarmDelete) deleteAlarm.mutate(pendingAlarmDelete);
+        }}
+        // Likewise for a tile. Only the alarms in no group have tiles here, so
+        // the last of them to go leaves the focus with New group.
+        focusOnClose={(deleted) => {
+          const alarm = pendingAlarmDelete;
+          if (!alarm) return undefined;
+          if (!deleted) return tileMenuButton(alarm.id);
+          const nearest = nextOrPrevious(looseAlarms, alarm.id);
+          return nearest ? tileMenuButton(nearest.id) : newGroupButton();
         }}
         testId="alarm-tile-delete-dialog"
       />

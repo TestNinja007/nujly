@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
+import { useFocusOnClose } from '../hooks/useFocusOnClose';
 import { QuickSearch } from './QuickSearch';
 import { SearchContext, type SearchContextValue } from './searchContext';
 
@@ -12,6 +13,8 @@ export function SearchProvider({ userId, children }: { userId: string; children:
   const [open, setOpen] = useState(false);
   const [heroInView, setHeroInView] = useState(false);
   const hero = useRef<HTMLInputElement | null>(null);
+  // Back to the top bar's button, or wherever Ctrl K was pressed.
+  const returnFocus = useFocusOnClose();
 
   const registerHero = useCallback((input: HTMLInputElement | null) => {
     hero.current = input;
@@ -55,6 +58,8 @@ export function SearchProvider({ userId, children }: { userId: string; children:
             className="search-dialog"
             aria-describedby={undefined}
             data-testid="search-dialog"
+            onOpenAutoFocus={returnFocus.opened}
+            onCloseAutoFocus={returnFocus.closed}
           >
             <Dialog.Title className="visually-hidden">Search</Dialog.Title>
             <QuickSearch variant="dialog" onDone={() => setOpen(false)} />
