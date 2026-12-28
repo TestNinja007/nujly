@@ -595,6 +595,92 @@ describe('repeating within a day', () => {
   });
 });
 
+describe('countInDay when the series ends partway through a day', () => {
+  /*
+   * countInDay is how many times the alarm rings that day, the {total} of a
+   * spoken message. A series can stop before its day does, when its count
+   * runs out or at its end date and time, and the slots after that never
+   * ring. They used to be counted all the same: every 45 minutes from 13:20
+   * until 23:59, ending after 3, rang three times and read "1 of 15".
+   */
+  const places = (list: { local: string; indexInDay: number; countInDay: number }[]) =>
+    list.map(({ local: at, indexInDay, countInDay }) => [at, indexInDay, countInDay]);
+
+  const afterThree = spec({
+    timeOfDay: '13:20',
+    endTimeOfDay: '23:59',
+    repeatEvery: 45,
+    repeatUnit: 'minutes',
+    startDate: '2026-12-17',
+    endAfterOccurrences: 3,
+  });
+
+  it('counts only the rings its count allows', () => {
+    expect(places(placedOccurrencesFor(afterThree, { limit: 20 }))).toEqual([
+      ['2026-12-17T13:20:00-05:00', 1, 3],
+      ['2026-12-17T14:05:00-05:00', 2, 3],
+      ['2026-12-17T14:50:00-05:00', 3, 3],
+    ]);
+  });
+
+  it('counts what is left of the count on a later day', () => {
+    // Four on the first day leave one of the five for the second.
+    const afterFive = spec({
+      timeOfDay: '09:00',
+      endTimeOfDay: '09:30',
+      repeatEvery: 10,
+      repeatUnit: 'minutes',
+      startDate: '2026-06-01',
+      endAfterOccurrences: 5,
+    });
+
+    expect(places(placedOccurrencesFor(afterFive, { limit: 20 }))).toEqual([
+      ['2026-06-01T09:00:00-04:00', 1, 4],
+      ['2026-06-01T09:10:00-04:00', 2, 4],
+      ['2026-06-01T09:20:00-04:00', 3, 4],
+      ['2026-06-01T09:30:00-04:00', 4, 4],
+      ['2026-06-02T09:00:00-04:00', 1, 1],
+    ]);
+  });
+
+  it('counts only the rings before its end time on its last day', () => {
+    // The window holds five slots a day, and on the last day the series stops
+    // at 15:00, after three of them.
+    const endsAtThree = spec({
+      timeOfDay: '13:20',
+      endTimeOfDay: '16:20',
+      repeatEvery: 45,
+      repeatUnit: 'minutes',
+      startDate: '2026-12-16',
+      endDate: '2026-12-17',
+      endTime: '15:00',
+    });
+
+    expect(places(placedOccurrencesFor(endsAtThree, { limit: 20 }))).toEqual([
+      ['2026-12-16T13:20:00-05:00', 1, 5],
+      ['2026-12-16T14:05:00-05:00', 2, 5],
+      ['2026-12-16T14:50:00-05:00', 3, 5],
+      ['2026-12-16T15:35:00-05:00', 4, 5],
+      ['2026-12-16T16:20:00-05:00', 5, 5],
+      ['2026-12-17T13:20:00-05:00', 1, 3],
+      ['2026-12-17T14:05:00-05:00', 2, 3],
+      ['2026-12-17T14:50:00-05:00', 3, 3],
+    ]);
+  });
+
+  it('still counts the whole day when the window clips it', () => {
+    // Asked only about 14:00 to 14:30, 14:05 is still the second of three,
+    // not the first of one.
+    const narrow = placedOccurrencesFor(afterThree, {
+      from: new Date('2026-12-17T19:00:00Z'),
+      to: new Date('2026-12-17T19:30:00Z'),
+      limit: 20,
+    });
+
+    expect(places(narrow)).toEqual([['2026-12-17T14:05:00-05:00', 2, 3]]);
+  });
+});
+
 describe('where the walk begins', () => {
   /*
    * Without endAfterOccurrences the engine starts a day before the window

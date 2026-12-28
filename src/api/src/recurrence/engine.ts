@@ -37,6 +37,10 @@ export interface Occurrence {
  * that day even when the requested window clips it, since a message about
  * being third of five should not change because someone asked a narrow
  * question.
+ *
+ * The total is of the times it rings that day. A series that ends partway
+ * through a day, by its count or at its end date and time, does not count the
+ * slots it never reaches.
  */
 export interface PlacedOccurrence extends Occurrence {
   indexInDay: number;
@@ -485,6 +489,21 @@ export function placedOccurrencesFor(
 
     dayInstants.sort((left, right) => left.toMillis() - right.toMillis());
 
+    /*
+     * How many of the day's slots ring. The series can stop partway through
+     * the day, at its end instant or once its count is spent, and the slots
+     * after that never ring: every 45 minutes from 13:20 until 23:59, ending
+     * after 3, rings three times that day, not fifteen. Both cut off the last
+     * of the slots, which are in time order, so the rings are the first ones.
+     * The requested window plays no part (see PlacedOccurrence). A day before
+     * the series ends costs one comparison, against its last slot.
+     */
+    let countInDay = dayInstants.length;
+    while (countInDay > 0 && dayInstants[countInDay - 1]!.toMillis() > endInstantMillis) {
+      countInDay -= 1;
+    }
+    if (maxCount !== undefined) countInDay = Math.min(countInDay, maxCount - produced);
+
     let pastWindow = false;
 
     for (const [indexInDay, instant] of dayInstants.entries()) {
@@ -510,7 +529,7 @@ export function placedOccurrencesFor(
       results.push({
         ...formatOccurrence(instant),
         indexInDay: indexInDay + 1,
-        countInDay: dayInstants.length,
+        countInDay,
       });
       if (results.length >= window.limit) break;
     }
