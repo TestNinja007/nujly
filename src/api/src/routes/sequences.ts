@@ -153,7 +153,7 @@ function validateRepeat(body: CreateSequenceBody) {
  * Close a run whose time is up, and report it as no longer active.
  *
  * Whether a sequence is still running is the server's question, not the
- * browser's: the tab that pressed Activate may be long gone. The scheduler's
+ * browser's: the tab that pressed Start may be long gone. The scheduler's
  * own poll closes runs too, but the interface reads /sequences, so without
  * this a finished sequence shows "Running" until something else happens to
  * poll - which was the behaviour the first end-to-end run of this found.

@@ -121,7 +121,7 @@ function StopButton({
   );
 }
 
-/** Play where Stop was, so the run that ended last runs again in one press. */
+/** Start where Stop was, so the run that ended last runs again in one press. */
 function PlayAgainButton({
   run,
   sequence,
@@ -140,7 +140,7 @@ function PlayAgainButton({
     <button
       type="button"
       className={compact ? 'card-bar-button' : 'running-play'}
-      aria-label={`Play ${run.name}`}
+      aria-label={`Start ${run.name}`}
       // Not disabled while it starts: a disabled button loses the focus.
       aria-disabled={pending || undefined}
       onClick={() => {
@@ -151,7 +151,7 @@ function PlayAgainButton({
       data-testid="running-play-button"
     >
       <PlayIcon size={compact ? 14 : 15} />
-      {compact ? null : 'Play'}
+      {compact ? null : 'Start'}
     </button>
   );
 }
@@ -599,7 +599,7 @@ function LastRunCard({
           </ol>
         ) : null}
         <p className="running-next" data-testid="running-ended">
-          {how} {day ? `${day} ` : ''}at {ended?.time ?? run.endedAt}. Play it again, or pick
+          {how} {day ? `${day} ` : ''}at {ended?.time ?? run.endedAt}. Start it again, or pick
           something new.
         </p>
         <div className="running-actions">{playButton}</div>
@@ -727,7 +727,8 @@ function UpNext({ rows, now, pending }: { rows: UpNextRows; now: Date; pending: 
                   <span className="up-next-time">{parts?.time ?? ring.local}</span>
                   <span className="up-next-name">{ring.alarmName}</span>
                   <span className="up-next-meta">
-                    {ring.folderName ?? 'Not in a group'} · {ring.played ? 'played ' : ''}
+                    {/* "Ran", not "started": the time is the latest ring's, not the start's. */}
+                    {ring.folderName ?? 'Not in a group'} · {ring.played ? 'ran ' : ''}
                     {when}
                   </span>
                 </li>

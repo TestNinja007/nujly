@@ -94,7 +94,7 @@ export function AlarmTile({
         <button
           type="button"
           className="alarm-tile-play-button"
-          aria-label={`${playing ? 'Stop' : 'Play'} ${alarm.name}`}
+          aria-label={`${playing ? 'Stop' : 'Start'} ${alarm.name}`}
           // Not disabled while it goes: a disabled button loses the focus.
           aria-disabled={starting || undefined}
           data-playing={playing || undefined}

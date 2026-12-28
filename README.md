@@ -282,7 +282,7 @@ in UTC, which west of Greenwich is already tomorrow in the evening.
 
 ### The dashboard
 
-Every page has the same top bar: Dashboard, Configuration and Settings, then
+Every page has the same top bar: Dashboard, Sequences and Settings, then
 **New alarm** and the account's initials, whose menu has **Sign out**, and
 **Accounts** for an administrator. On a screen narrower than 861 px the pages
 move to a bar along the bottom.
@@ -292,7 +292,7 @@ mind?** and one box: **Start, find or make an alarm**. Typing lists the
 sequences, alarms and groups whose names contain the words, five of each at
 most, and always offers **Make**, last. Enter acts on the one highlighted:
 
-- a sequence starts, or, if it is already running, Configuration opens;
+- a sequence starts, or, if it is already running, the Sequences page opens;
 - an alarm opens to be edited, and a group opens;
 - **Make** opens the wizard with the words as the new alarm's name.
 
@@ -309,22 +309,22 @@ same search as a dialog, on any page.
 Under the box are two cards, each of which folds to a bar under the arrow at its
 corner:
 
-- **Running**, while a sequence runs or an alarm plays. For a sequence it shows
+- **Running**, while a sequence or an alarm runs. For a sequence it shows
   the step under way, the pass drawn as a bar, a ring counting down to the next
   step, and **Stop**. For an alarm it shows which ring is next and of how many,
   the run drawn as a bar, a ring counting down to the next ring, and **Stop**.
-  While nothing runs, it shows the last run, with **Play** to run it again.
+  While nothing runs, it shows the last run, with **Start** to run it again.
 - **Up next**: the next five alarms due within a day, each at its next ring.
   When fewer are due, the rest are the alarms that rang most recently, under
   **Earlier**.
 
 Below them, the alarms in no group come first, as tiles (R-20). Click a tile to
-open it, or press its **play** button to play it now; see "Play" below. Its menu
+open it, or press its **Start** button to start it now; see "Start" below. Its menu
 offers **Edit**, **Turn on** or **Turn off**, **Move…** and **Delete**.
 
 Then each group is a cover, tinted in the group's colour, with its name, how
 many alarms it has and how many of them are on, and the alarm in it that is
-playing or rings next. Click a cover to open the group's page. Its menu offers
+running or rings next. Click a cover to open the group's page. Its menu offers
 **Turn all on** or **Turn all off**, whichever would change something, then
 **Rename**, **Colour** and **Delete**. A group's colour is one of nine, or any
 other from a hue slider; a new group takes the next of the nine that none of
@@ -336,11 +336,12 @@ once on the dashboard. It goes back if the server refuses it, typically because
 the name is taken in that group (R-09) or among the alarms in no group (R-21),
 and the server's reason is shown.
 
-### Play
+### Start
 
-A tile's play button, or **Play** on a row of a group's page, plays its alarm
-now, as if now were its start time. The saved schedule stays as it is, and
-**Stop**, on the tile, the row or the Running card, ends the run.
+A tile's start button, or **Start** on a row of a group's page, starts its
+alarm now, as if now were its start time. The API calls this play. The saved
+schedule stays as it is, and **Stop**, on the tile, the row or the Running card,
+ends the run.
 
 - An alarm set for a time rings at the press, and that ring counts: "every 45
   minutes, three times", pressed at 13:10, rings at 13:10, 13:55 and 14:40.
@@ -350,13 +351,13 @@ now, as if now were its start time. The saved schedule stays as it is, and
 
 A run is one day of the alarm's pattern, laid out from the press: "every 45
 minutes from 09:00 to 17:00", played at 20:00, rings every 45 minutes until
-03:30. A number of times caps it. Play works on an alarm that is turned off,
+03:30. A number of times caps it. Start works on an alarm that is turned off,
 since off only stops it ringing by itself.
 
-While an alarm plays, its own scheduled rings wait until its last ring, so the
-two never interleave. Playing it again is refused (409) until its last ring has
-come due; after that, play starts a fresh run. A run's rings follow edits made
-while it plays. A self-destructing alarm is not removed while it plays.
+While an alarm runs, its own scheduled rings wait until its last ring, so the
+two never interleave. Starting it again is refused (409) until its last ring has
+come due; after that, Start makes a fresh run. A run's rings follow edits made
+while it goes. A self-destructing alarm is not removed while it runs.
 
 ### Repeating within a day
 
@@ -734,7 +735,7 @@ going down does not take the main API with it — the lesson of DEF-02.
 While the app is open in a tab, alarms raise native notifications on Windows and
 macOS. The page polls `GET /me/upcoming` every 30 seconds, sets a timer for
 anything due within the next two minutes, and fires it: an alarm's own ring, a
-running sequence's step, or a ring of an alarm that is playing. Play and Stop
+running sequence's step, or a ring of an alarm that is running. Start and Stop
 ask again at once, so a ring at the press is not left for the next poll.
 
 This is **not** push. Nothing arrives once the browser is closed. Real push would
@@ -894,8 +895,9 @@ kebab-case, `area-element` form:
   `folder-color-dialog`, opened by `folder-color-button` in the group's menu,
   which also holds `folder-enable-all-button` and `folder-disable-all-button`
   when they would change something
-- a row on a group's page plays with `alarm-play-button`, which is
-  `alarm-stop-button` while it plays
+- a row on a group's page starts with `alarm-play-button`, which is
+  `alarm-stop-button` while it runs. The ids kept their names when the buttons
+  came to say Start
 - the dashboard's search keeps `alarm-search-input`, `alarm-search-empty` and
   `search-result-row`, which is an alarm. A sequence, a group and Make are
   `search-sequence-row`, `search-group-row` and `search-make-row`. As a dialog

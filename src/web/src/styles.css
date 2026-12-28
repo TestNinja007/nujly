@@ -3276,6 +3276,15 @@ input.color-swatch {
 }
 
 /* The empty sequences page's examples, side by side where they fit. */
+/* Below one's own sequences, or the line that says there are none yet. */
+.sequence-templates {
+  margin-top: 32px;
+}
+
+.sequence-templates .card-title {
+  margin-bottom: 4px;
+}
+
 .template-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));

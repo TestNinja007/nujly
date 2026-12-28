@@ -61,7 +61,7 @@ so many rings). The owner's own examples:
 
 The trigger is part of the idea, not a detail: the after-lunch routine starts
 *now*, when the meal ends, which is why the wizard has Now and sequences have
-Activate. Planned next: starting one by voice, "done eating", through an AI
+Start. Planned next: starting one by voice, "done eating", through an AI
 assistant. Also planned: a short animation on the front page explaining both
 pillars.
 

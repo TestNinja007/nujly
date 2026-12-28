@@ -2,7 +2,7 @@ import { queryOptions } from '@tanstack/react-query';
 import { api } from './client';
 import type { Folder, RecentList, SequenceList, UpcomingList } from './types';
 
-/** Every sequence, with any run under way: the Configuration page's list. */
+/** Every sequence, with any run under way: the Sequences page's list. */
 export const sequenceList = queryOptions({
   queryKey: ['sequences'],
   queryFn: () => api.get<SequenceList>('/sequences'),

@@ -5,9 +5,9 @@ import type { RepeatMode, Sequence, SequenceList, StepKind } from '../api/types'
 import { instantPhrase } from '../lib/when';
 
 /**
- * Alarm configuration: sequences.
+ * Sequences, and the templates to start one from.
  *
- * A sequence is a chain that runs on relative time — it starts when Activate
+ * A sequence is a chain that runs on relative time — it starts when Start
  * is pressed and each step begins when the one before it ends. That is the
  * whole difference from the rest of the application, where an alarm fires at a
  * time of day, and it is why this has a page of its own rather than a section
@@ -224,7 +224,7 @@ export function SequencesPage() {
     <main className="page" data-testid="sequences-page">
       <header className="page-header">
         <div>
-          <h1 className="page-title">Alarm configuration</h1>
+          <h1 className="page-title">Sequences</h1>
           <p className="page-lede">
             A sequence is a chain of steps that runs when you start it — each step begins
             when the one before it ends.
@@ -435,36 +435,9 @@ export function SequencesPage() {
       {sequences.isPending ? <p>Loading…</p> : null}
 
       {!sequences.isPending && items.length === 0 ? (
-        <section
-          className="sequence-templates"
-          aria-labelledby="sequence-templates-heading"
-          data-testid="sequence-templates"
-        >
-          <p className="empty" data-testid="sequences-empty">
-            No sequences yet. Start from one of these, and change anything before you create
-            it.
-          </p>
-          <h2 id="sequence-templates-heading" className="visually-hidden">
-            Examples to start from
-          </h2>
-          <ul className="template-grid">
-            {TEMPLATES.map((template) => (
-              <li key={template.name} className="card template-card" data-testid="sequence-template">
-                <h3 className="template-name">{template.name}</h3>
-                <p className="field-hint">{template.summary}</p>
-                <button
-                  type="button"
-                  className="button"
-                  onClick={() => applyTemplate(template)}
-                  aria-label={`Use this: ${template.name}`}
-                  data-testid="sequence-template-button"
-                >
-                  Use this
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
+        <p className="empty" data-testid="sequences-empty">
+          No sequences yet.
+        </p>
       ) : null}
 
       <ul className="card-list" data-testid="sequence-list">
@@ -513,7 +486,7 @@ export function SequencesPage() {
                   onClick={() => activate.mutate(sequence.id)}
                   data-testid="sequence-activate-button"
                 >
-                  Activate
+                  Start
                 </button>
               )}
               <button
@@ -531,6 +504,44 @@ export function SequencesPage() {
           </li>
         ))}
       </ul>
+
+      {/*
+        Below one's own, and there for good (decided 28 December 2026). They
+        went with the first sequence made, and the only way back to them was to
+        delete every one. They wait for the list, so that it does not push them
+        down as it arrives.
+      */}
+      {!sequences.isPending ? (
+        <section
+          className="sequence-templates"
+          aria-labelledby="sequence-templates-heading"
+          data-testid="sequence-templates"
+        >
+          <h2 id="sequence-templates-heading" className="card-title">
+            Templates
+          </h2>
+          <p className="field-hint">
+            Start from one of these, and change anything before you create it.
+          </p>
+          <ul className="template-grid">
+            {TEMPLATES.map((template) => (
+              <li key={template.name} className="card template-card" data-testid="sequence-template">
+                <h3 className="template-name">{template.name}</h3>
+                <p className="field-hint">{template.summary}</p>
+                <button
+                  type="button"
+                  className="button"
+                  onClick={() => applyTemplate(template)}
+                  aria-label={`Use template: ${template.name}`}
+                  data-testid="sequence-template-button"
+                >
+                  Use template
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
     </main>
   );
 }

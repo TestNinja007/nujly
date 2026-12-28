@@ -28,11 +28,11 @@ export function useAlarmRuns() {
     mutationFn: (alarm: Playable) => api.post<AlarmRun>(`/alarms/${alarm.id}/play`),
     onSuccess: (_run, alarm) => {
       refresh();
-      toast.push('success', `"${alarm.name}" is playing.`);
+      toast.push('success', `"${alarm.name}" started.`);
     },
     onError: (error) => {
       // Already playing, or nothing to ring: the server says which.
-      toast.push('error', error instanceof ApiError ? error.message : 'Could not play it.');
+      toast.push('error', error instanceof ApiError ? error.message : 'Could not start it.');
       refresh();
     },
   });

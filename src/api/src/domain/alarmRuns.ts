@@ -162,7 +162,7 @@ export async function startRun(userId: string, alarm: AlarmRow, now: Date): Prom
   const [current] = await playingAlarms(userId, now, alarm.id);
   if (current) {
     if (!hasRung(current.plan, current.startedAt, now)) {
-      throw conflict('That alarm is already playing.', {
+      throw conflict('That alarm is already running.', {
         details: { runId: current.runId, startedAt: current.startedAt.toISOString() },
       });
     }
@@ -188,7 +188,7 @@ export async function startRun(userId: string, alarm: AlarmRow, now: Date): Prom
   } catch (error) {
     // Another press got there between the check and the insert: a double
     // click, or two tabs. There is one run, which is what both wanted.
-    if (isUniqueViolation(error)) throw conflict('That alarm is already playing.');
+    if (isUniqueViolation(error)) throw conflict('That alarm is already running.');
     throw error;
   }
 
